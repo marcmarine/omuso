@@ -1,4 +1,4 @@
-import type { BookContext, Manifest, SearchFilter, Session } from 'omuso'
+import type { BookContext, Manifest, SectionFilter, Session } from 'omuso'
 import React from 'react'
 
 /**
@@ -11,19 +11,19 @@ function useReaderSession(
 	path: string,
 	query: string | undefined,
 	language: string,
-	searchFilter?: SearchFilter,
+	filter?: SectionFilter,
 ): { manifest: Manifest; session: Session } {
 	const manifest = React.useMemo(
 		() => context.manifest(language) as Manifest,
 		[context, language],
 	)
 	const searchState = React.useMemo(
-		() => context.search(query || '', language, { filter: searchFilter }),
-		[context, query, language, searchFilter],
+		() => context.search(query || '', language, { filter }),
+		[context, query, language, filter],
 	)
 	const navigation = React.useMemo(
-		() => context.session(path, '', language),
-		[context, path, language],
+		() => context.session(path, '', language, { filter }),
+		[context, path, language, filter],
 	)
 	const session = React.useMemo<Session>(
 		() => ({ ...navigation, search: searchState }),

@@ -78,15 +78,25 @@ If your app is mounted under a URL prefix, pass `basePath` so links and history 
 
 With `basePath="/reader"`, the reader keeps internal slugs unchanged (for example `/book/ch1`) but exposes them in the browser as `/reader/book/ch1`.
 
-To decide at runtime which sections the search covers, pass `searchFilter` (see `SearchFilter` in [`omuso`](../omuso#ctxsearchquery---lang-string-options-searchoptions)). It replaces the exclusion of the context's `omitPaths` in search only; the table of contents and navigation are unchanged. Memoize it, since the search reruns whenever the filter changes:
+To decide at runtime which sections the reader shows, pass `filter` (see `SectionFilter` in [`omuso`](../omuso#sectionfilter)). It's called with each section's `path` and whether it lies within the context's `omitPaths`:
+
+| | Without `filter` | With `filter` |
+| --- | --- | --- |
+| Table of contents and prev/next | `!omitted` | `!omitted && filter(path, omitted)` |
+| Search | `!omitted` | `filter(path, omitted)` |
+
+In search, the filter replaces the exclusion of `omitPaths`, so return `false` for `omitted` sections unless you want them searched. The filter decides on each section independently, except in the table of contents, where hiding a section hides its branch. To hide a whole subtree everywhere, use `isPathWithin` from `omuso`. Memoize the filter, since the reader recomputes the table of contents, the pager and the search whenever it changes:
 
 ```tsx
-const searchFilter = useCallback(
-  (path: string, omitted: boolean) => !omitted || visible.has(path),
-  [visible],
+import { isPathWithin } from 'omuso'
+
+const filter = useCallback(
+  (path: string, omitted: boolean) =>
+    !omitted && (showPreface || !isPathWithin(path, '1')),
+  [showPreface],
 )
 
-<Reader book={omuso} defaultLanguage="en" searchFilter={searchFilter} />
+<Reader book={omuso} defaultLanguage="en" filter={filter} />
 ```
 
 The search is memoized apart from navigation, so moving between sections does not repeat it.

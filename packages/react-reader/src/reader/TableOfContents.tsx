@@ -8,10 +8,9 @@ import { classes } from '../utils'
 function BookTableOfContents() {
 	const { t } = useReaderI18n()
 	const {
-		state: { session },
-		meta: { manifest, maxPageDepth },
+		state: { session, toc: tableOfContents },
+		meta: { maxPageDepth },
 	} = useReader()
-	const { tableOfContents } = manifest
 	const { breadcrumbs, search, currentSection } = session
 	const [expandedSections, setExpandedSections] = useLocalStorage<{
 		[key: string]: boolean

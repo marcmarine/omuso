@@ -1,4 +1,4 @@
-import type { BookContext, SearchFilter } from 'omuso'
+import type { BookContext, SectionFilter } from 'omuso'
 import { createContext, useContext, useEffect } from 'react'
 import { BookContextProvider } from '../providers/BookContextProvider'
 import { I18nProvider } from '../providers/I18nProvider'
@@ -35,12 +35,14 @@ export interface ReaderRootProps {
 	 */
 	maxPageDepth?: number
 	/**
-	 * Decides which sections are searched (see `SearchFilter` in `omuso`).
-	 * It replaces the exclusion of the context's `omitPaths` in search only.
-	 * Memoize it (e.g. with `useCallback`), or the search reruns on every
-	 * render.
+	 * Decides at runtime which sections the reader shows (see `SectionFilter`
+	 * in `omuso`). The table of contents and prev/next keep leaving out the
+	 * context's `omitPaths` and also leave out what it hides; search uses
+	 * only the filter. It decides on each section, except in the table of
+	 * contents, where hiding a section hides its branch. Memoize it (e.g.
+	 * with `useCallback`), or the reader recomputes on every render.
 	 */
-	searchFilter?: SearchFilter
+	filter?: SectionFilter
 	/**
 	 * The pieces to render. Without them, the complete reader.
 	 */
@@ -61,7 +63,7 @@ export default function Root({
 	basePath,
 	linkComponent,
 	maxPageDepth,
-	searchFilter,
+	filter,
 	children,
 }: ReaderRootProps) {
 	const isNested = useContext(RootContext)
@@ -82,7 +84,7 @@ export default function Root({
 					book={book}
 					location={location}
 					basePath={basePath}
-					searchFilter={searchFilter}
+					filter={filter}
 					maxPageDepth={maxPageDepth}
 				>
 					<RoutingProvider linkComponent={linkComponent}>

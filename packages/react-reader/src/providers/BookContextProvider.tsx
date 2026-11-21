@@ -1,4 +1,10 @@
-import type { BookContext, Manifest, SearchFilter, Session } from 'omuso'
+import type {
+	BookContext,
+	Manifest,
+	Section,
+	SectionFilter,
+	Session,
+} from 'omuso'
 import React, { useMemo } from 'react'
 import useReaderSession from '../hooks/useReaderSession'
 import { resolveLanguage } from '../utils'
@@ -19,6 +25,7 @@ import {
 	slugForPath,
 	stripBasePath,
 } from '../utils/routes'
+import { pruneTableOfContents } from '../utils/toc'
 
 /**
  * The reader's live state, the actions that change it and the reference
@@ -31,6 +38,11 @@ export type ReaderValue = {
 		 */
 		language: string
 		session: Session
+		/**
+		 * The table of contents of the active language, without the sections
+		 * the filter hides.
+		 */
+		toc: Array<Section>
 	}
 	actions: {
 		/**
@@ -68,7 +80,7 @@ export function BookContextProvider({
 	book,
 	location: externalLocation,
 	basePath,
-	searchFilter,
+	filter,
 	maxPageDepth = Infinity,
 }: {
 	children: React.ReactNode
@@ -76,7 +88,7 @@ export function BookContextProvider({
 	book: BookContext
 	location?: Partial<Location>
 	basePath?: string
-	searchFilter?: SearchFilter
+	filter?: SectionFilter
 	maxPageDepth?: number
 }) {
 	useDepthWarning(book, maxPageDepth)
@@ -125,7 +137,7 @@ export function BookContextProvider({
 		location.path,
 		searchQuery,
 		validatedLanguage,
-		searchFilter,
+		filter,
 	)
 
 	const syncFromRoute = React.useCallback(
@@ -324,9 +336,14 @@ export function BookContextProvider({
 		],
 	)
 
+	const toc = React.useMemo(
+		() => pruneTableOfContents(manifest.tableOfContents, filter),
+		[manifest, filter],
+	)
+
 	const state = React.useMemo<ReaderValue['state']>(
-		() => ({ language: validatedLanguage, session }),
-		[validatedLanguage, session],
+		() => ({ language: validatedLanguage, session, toc }),
+		[validatedLanguage, session, toc],
 	)
 	const actions = React.useMemo<ReaderValue['actions']>(
 		() => ({ navigate, setQuery, clearQuery, setLanguage }),

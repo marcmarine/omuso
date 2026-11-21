@@ -1,4 +1,4 @@
-export type { BookContext, SearchFilter } from 'omuso'
+export type { BookContext, SectionFilter } from 'omuso'
 export { Link as ReaderLink } from './components/Link'
 export type {
 	ContentComponents,
