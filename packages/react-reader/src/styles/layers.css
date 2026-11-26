@@ -1,0 +1,7 @@
+/* Tailwind v4's layer order, declared before any reader rule. The reader
+   lives inside `components`, between Tailwind's preflight (`base`) and its
+   utilities, whichever stylesheet the app loads first. Without Tailwind
+   these layers are just empty. It's a separate file imported first because
+   the bundler moves layer statements written in index.css behind the
+   imported rules. */
+@layer theme, base, components, utilities;

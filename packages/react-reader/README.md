@@ -141,20 +141,21 @@ The dark theme sets its colors on `[data-omuso-theme="dark"]`, which the reader 
 
 Tokens that don't depend on the theme, like fonts and sizes, only need setting once.
 
-The reader's styles live in the `omuso` cascade layer, so any of your CSS outside a layer overrides them, whatever its specificity or load order. That includes global element rules: a `button { … }` or `a { color: … }` in your app also applies inside the reader. To keep them out, move them into a layer ordered before `omuso`.
+The reader's styles live in the `components.omuso` cascade layer, so any of your CSS outside a layer overrides them, whatever its specificity or load order. That includes global element rules: a `button { … }` or `a { color: … }` in your app also applies inside the reader. To keep them out, move them into the `base` layer (or another layer ordered before `components`).
 
-To order the layers, name `omuso` among yours in a `@layer` statement. Layers are ordered by where they are first named, and the reader's CSS loads when the package is imported, so the statement must come first: put it at the top of a stylesheet imported before `@omuso/react-reader`. With Tailwind v4, for example:
+The reader declares Tailwind v4's layer order (`theme, base, components, utilities`) before its own rules and sits inside `components`. With Tailwind, that places it above the preflight and below the utilities, whichever stylesheet loads first, so you can import `tailwindcss` and the reader in any order and adjust the reader with utilities or your own `@layer components` rules:
 
 ```css
 /* app.css */
-@layer theme, base, omuso, components, utilities;
 @import "tailwindcss";
 ```
 
 ```tsx
-import './app.css'
 import { Reader } from '@omuso/react-reader'
+import './app.css'
 ```
+
+If your app uses its own layer names, order them around `components` in a `@layer` statement at the top of a stylesheet imported before `@omuso/react-reader`. Layers are ordered by where they are first named.
 
 The layout follows the reader's width, not the window's. From `64rem` up the table of contents and the search sit beside the page; below that, they open over it. A reader embedded in a narrow column gets the narrow layout even on a wide screen.
 

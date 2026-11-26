@@ -1,21 +1,21 @@
-/* Every rule lives in a layer, so the app's unlayered CSS overrides the
-   reader regardless of specificity or load order. To place the reader among
-   the app's own layers, name `omuso` in the app's `@layer` statement. */
-@layer omuso.reset, omuso.base, omuso.layout, omuso.components;
+/* Every rule lives in `components.omuso`, so the app's unlayered CSS, its
+   own `@layer components` rules and Tailwind's utilities override the
+   reader regardless of specificity or load order. */
+@import "./layers.css";
 
-@import "./reset.css" layer(omuso.reset);
-@import "./tokens.css" layer(omuso.base);
-@import "./base.css" layer(omuso.base);
-@import "./resizable.css" layer(omuso.layout);
-@import "./reader.css" layer(omuso.layout);
-@import "./sidebar.css" layer(omuso.layout);
-@import "./header.css" layer(omuso.components);
-@import "./toolbar.css" layer(omuso.components);
-@import "./pager.css" layer(omuso.components);
-@import "./cover.css" layer(omuso.components);
-@import "./toc.css" layer(omuso.components);
-@import "./search.css" layer(omuso.components);
-@import "./breadcrumb.css" layer(omuso.components);
-@import "./content.css" layer(omuso.components);
-@import "./dropdown.css" layer(omuso.components);
-@import "./language-menu.css" layer(omuso.components);
+@import "./reset.css" layer(components.omuso.reset);
+@import "./tokens.css" layer(components.omuso.base);
+@import "./base.css" layer(components.omuso.base);
+@import "./resizable.css" layer(components.omuso.layout);
+@import "./reader.css" layer(components.omuso.layout);
+@import "./sidebar.css" layer(components.omuso.layout);
+@import "./header.css" layer(components.omuso.components);
+@import "./toolbar.css" layer(components.omuso.components);
+@import "./pager.css" layer(components.omuso.components);
+@import "./cover.css" layer(components.omuso.components);
+@import "./toc.css" layer(components.omuso.components);
+@import "./search.css" layer(components.omuso.components);
+@import "./breadcrumb.css" layer(components.omuso.components);
+@import "./content.css" layer(components.omuso.components);
+@import "./dropdown.css" layer(components.omuso.components);
+@import "./language-menu.css" layer(components.omuso.components);
