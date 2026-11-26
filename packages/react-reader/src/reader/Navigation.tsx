@@ -5,18 +5,12 @@ import { COVER_PATH } from '../utils/routes'
 
 export default function Navigation() {
 	const {
-		state: {
-			session: { search, nextSection, prevSection, currentSection },
-		},
-		meta: {
-			manifest: { paths },
-		},
-	} = useReader()
+		session: { search, nextSection, prevSection, currentSection },
+	} = useReader().state
 	const { t } = useReaderI18n()
 
-	const firstSectionPath = paths[0] ?? COVER_PATH
 	const isPrevDisabled = !currentSection
-	const isNextDisabled = Boolean(currentSection && !nextSection)
+	const isNextDisabled = !nextSection
 
 	return (
 		<nav className="om-pager" aria-label={t('chapterNavigation')}>
@@ -47,7 +41,7 @@ export default function Navigation() {
 				</svg>
 			</Link>
 			<Link
-				path={nextSection?.path ?? firstSectionPath}
+				path={nextSection?.path ?? COVER_PATH}
 				query={search.query}
 				rel="next"
 				aria-label={t('nextChapter')}
