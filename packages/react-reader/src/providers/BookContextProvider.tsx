@@ -37,6 +37,10 @@ export type ReaderValue = {
 		 * The active language of the book.
 		 */
 		language: string
+		/**
+		 * The current section, prev/next, breadcrumbs and search. The current
+		 * section's content leaves out the sections the filter hides.
+		 */
 		session: Session
 		/**
 		 * The table of contents of the active language, without the sections
