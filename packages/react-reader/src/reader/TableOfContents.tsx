@@ -9,7 +9,6 @@ function BookTableOfContents() {
 	const { t } = useReaderI18n()
 	const {
 		state: { session, toc: tableOfContents },
-		meta: { maxPageDepth },
 	} = useReader()
 	const { breadcrumbs, search, currentSection } = session
 	const [expandedSections, setExpandedSections] = useLocalStorage<{
@@ -43,9 +42,6 @@ function BookTableOfContents() {
 					const hasPath = breadcrumbs.length > 0
 					const isAtSection = breadcrumbs[0]?.path === section.path
 					const isCollapsed = breadcrumbs.length >= 2 && isExpanded
-					// Second-level entries are listed whenever they are pages,
-					// i.e. not rendered inline within their chapter.
-					const shouldShowChildren = hasChildren && maxPageDepth > 1
 
 					return (
 						<li key={section.path} className="om-toc__item">
@@ -58,7 +54,7 @@ function BookTableOfContents() {
 										'om-interactive--selected',
 								)}
 							>
-								{shouldShowChildren && (
+								{hasChildren && (
 									<button
 										className="om-toc__toggle om-interactive"
 										onClick={() => toggleSection(section.path)}
@@ -93,7 +89,9 @@ function BookTableOfContents() {
 									{section.title}
 								</Link>
 							</div>
-							{shouldShowChildren && isExpanded && (
+							{/* Entries link to their section even when it has no page of
+							    its own: routing opens it at its page's anchor. */}
+							{hasChildren && isExpanded && (
 								<ul className="om-toc__list" data-depth={2}>
 									{section.content
 										.filter((item) => item.type === 'section')
