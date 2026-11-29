@@ -1,9 +1,4 @@
-import {
-	type BookContext,
-	isPathWithin,
-	type Section,
-	type SectionFilter,
-} from 'omuso'
+import type { BookContext, Section } from 'omuso'
 import type { ReaderTarget } from '../providers/BookContextProvider'
 import { sectionLevel } from '.'
 import { isSameLocation, type ReaderLocation, toPageLocation } from './location'
@@ -36,22 +31,15 @@ const MAX_REDIRECTS = 5
  */
 export function createLocationResolver({
 	book,
-	filter,
+	isVisible,
 	redirect,
 	maxPageDepth,
 }: {
 	book: BookContext
-	filter?: SectionFilter
+	isVisible: (path: string) => boolean
 	redirect?: ReaderRedirect
 	maxPageDepth: number
 }): (location: ReaderLocation) => ReaderLocation {
-	const isVisible = (path: string) =>
-		!filter ||
-		filter(
-			path,
-			book.omittedPaths.some((omitted) => isPathWithin(path, omitted)),
-		)
-
 	// The next page the reader can access in document order, else the
 	// previous one, else the cover.
 	const nextVisible = (location: ReaderLocation): ReaderLocation => {

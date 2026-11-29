@@ -8,7 +8,9 @@ export type {
 } from './content/ContentComponents'
 export { HeadingElement as ReaderHeading } from './content/HeadingElement'
 export { ParagraphElement as ReaderParagraph } from './content/ParagraphElement'
+export { useSection } from './hooks/useSection'
 export { useShortcut } from './hooks/useShortcut'
+export { type Siblings, useSiblings } from './hooks/useSiblings'
 export type { ReaderValue as ReaderContext } from './providers/BookContextProvider'
 export {
 	type NavigateOptions,

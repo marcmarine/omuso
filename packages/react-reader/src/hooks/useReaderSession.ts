@@ -3,6 +3,7 @@ import React from 'react'
 import { filterContent } from '../utils/content'
 import { COVER_PATH } from '../utils/routes'
 import { getFirstSection } from '../utils/sections'
+import { createVisibility } from '../utils/visibility'
 
 /**
  * Builds the manifest and session for the current location. Search and
@@ -42,8 +43,7 @@ function useReaderSession(
 				...currentSection,
 				content: filterContent(
 					currentSection.content,
-					filter,
-					context.omittedPaths,
+					createVisibility(context, filter),
 				),
 			},
 		}

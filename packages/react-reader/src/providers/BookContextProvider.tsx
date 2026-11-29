@@ -31,6 +31,7 @@ import {
 	stripBasePath,
 } from '../utils/routes'
 import { pruneTableOfContents } from '../utils/toc'
+import { createVisibility } from '../utils/visibility'
 
 /**
  * Where to navigate: a section of the book or the cover. The reader turns
@@ -96,6 +97,11 @@ export type ReaderValue = {
 		 * current page, from the URL hash or `navigate`.
 		 */
 		anchor: string | undefined
+		/**
+		 * Whether `filter` lets the reader open a section. Always `true`
+		 * without a filter, even for `omitPaths`.
+		 */
+		isVisible: (path: string) => boolean
 		/**
 		 * The table of contents of the active language, without the sections
 		 * the filter hides.
@@ -230,9 +236,13 @@ export function BookContextProvider({
 				manifestMap,
 			),
 	)
+	const isVisible = React.useMemo(
+		() => createVisibility(book, filter),
+		[book, filter],
+	)
 	const resolveLocation = React.useMemo(
-		() => createLocationResolver({ book, filter, redirect, maxPageDepth }),
-		[book, filter, redirect, maxPageDepth],
+		() => createLocationResolver({ book, isVisible, redirect, maxPageDepth }),
+		[book, isVisible, redirect, maxPageDepth],
 	)
 	const location = React.useMemo(
 		() => resolveLocation(requestedLocation),
@@ -539,9 +549,10 @@ export function BookContextProvider({
 			language: validatedLanguage,
 			session,
 			anchor: location.anchor,
+			isVisible,
 			toc,
 		}),
-		[validatedLanguage, session, location.anchor, toc],
+		[validatedLanguage, session, location.anchor, isVisible, toc],
 	)
 	const actions = React.useMemo<ReaderValue['actions']>(
 		() => ({ navigate, setQuery, clearQuery, setLanguage }),
