@@ -27,8 +27,8 @@
 	"scripts": {
 		"dev": "bun build ./src/index.ts --outdir ./dist --target browser --minify --packages external --banner=\"'use client';\" --footer=\"import './index.css';\" --watch",
 		"build:types": "tsc --emitDeclarationOnly",
-		"build": "bun build ./src/index.ts --outdir ./dist --target browser --minify --packages external --banner=\"'use client';\" --footer=\"import './index.css';\" && bun run build:utils && bun run build:types",
-		"build:utils": "bun build ./src/utils/public.ts --root ./src --outdir ./dist --target browser --minify --packages external",
+		"build": "bun build ./src/index.ts --outdir ./dist --target browser --production --packages external --banner=\"'use client';\" --footer=\"import './index.css';\" && bun run build:utils && bun run build:types",
+		"build:utils": "bun build ./src/utils/public.ts --root ./src --outdir ./dist --target browser --production --packages external",
 		"test": "bun test"
 	},
 	"devDependencies": {
