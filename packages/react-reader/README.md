@@ -543,6 +543,28 @@ Place this inline script in your HTML `<head>` before the app bundle. It uses th
 
 The `book` prop is required and typed as `BookContext`. If it is missing or has the wrong shape, TypeScript fails at the call site, before anything runs. The reader's hooks throw if they're used outside a `Root`, and the reader warns in the console about a `Root` nested inside another, prev/next leading to sections without a page of their own, and redirects that don't settle.
 
+## Migrating from 0.5
+
+`<Reader book={book} … />` keeps working. If you use more than that:
+
+- **`searchFilter` is now `filter`**, with the same signature (`SearchFilter` is now `SectionFilter`). Besides the search, it now applies to the table of contents, prev/next and opening sections: a section it hides opens the next visible one ([Filter](#filter)).
+- **`location` and `linkComponent` are now `router`**, which also gets every URL change the reader makes, so the reader no longer writes to `window.history` when you pass it. Your link component now receives `href` instead of `to` ([With your router](#with-your-router)):
+
+  ```tsx
+  // 0.5
+  <Reader book={book} location={location} linkComponent={RouterLink} />
+
+  // now
+  <Reader book={book} router={{ location, navigate, Link }} />
+  ```
+
+- **`contentComponent` is gone.** Compose the reader with your component inside `Reader.Page` ([Composing the reader](#composing-the-reader)), or change paragraphs and headings with the `components` map of `Content`.
+- **The pieces drop their `Reader` prefix:** `ReaderRoot` → `Root`, `ReaderContent` → `Content`, `ReaderLink` → `Link`, `ReaderHeading` → `Heading` and `ReaderParagraph` → `Paragraph`, for `import * as Reader`. `ReaderContentHeader` is gone, and the `ReaderContext` type is now `ReaderValue`.
+- **`highlightMatches` and `applyMarks`** moved to `@omuso/react-reader/utils`.
+- **`actions.navigate` takes targets, not URLs:** `navigate({ path })`, `navigate({ path, anchor })` or `navigate('cover')`.
+- **The styles' cascade layer is now `components.omuso`**, instead of `omuso`. If your `@layer` statement names `omuso`, name `components` instead ([Styles](#styles)).
+- **The table of contents lists second-level sections whatever `maxPageDepth` is.** Sections deeper than `maxPageDepth` open at their page's anchor, so their URLs become `/chapter#section` ([Page depth](#page-depth)).
+
 ## Development
 
 From the repo root, start the reader build (watch mode) and the example app simultaneously:
