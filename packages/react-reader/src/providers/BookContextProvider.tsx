@@ -14,6 +14,7 @@ import {
 	isSameLocation,
 	type ReaderLocation,
 	resolveReaderLocation,
+	toPageLocation,
 	writeStoredLocation,
 } from '../utils/location'
 import {
@@ -156,12 +157,15 @@ export function BookContextProvider({
 	)
 
 	const [location, setLocationState] = React.useState<ReaderLocation>(() =>
-		getInitialLocation(
-			externalLocation,
-			normalizedBasePath,
-			defaultLanguage,
-			availableLanguages,
-			manifestMap,
+		toPageLocation(
+			getInitialLocation(
+				externalLocation,
+				normalizedBasePath,
+				defaultLanguage,
+				availableLanguages,
+				manifestMap,
+			),
+			maxPageDepth,
 		),
 	)
 	const [searchQuery, setSearchQuery] = React.useState<string | undefined>(() =>
@@ -188,6 +192,44 @@ export function BookContextProvider({
 		searchQuery,
 		validatedLanguage,
 		filter,
+	)
+
+	/**
+	 * The route of the page that shows the route's section: the same route,
+	 * or its ancestor's with an anchor when it is deeper than `maxPageDepth`.
+	 */
+	const toPageRoute = React.useCallback(
+		(route: RouteState, preferredLanguage: string): RouteState => {
+			const resolved = resolveReaderLocation(
+				route,
+				preferredLanguage,
+				availableLanguages,
+				manifestMap,
+			)
+			if (!resolved) return route
+			const page = toPageLocation(resolved, maxPageDepth)
+			if (page === resolved) return route
+
+			const pageManifest = manifestMap[page.language] as Manifest
+			return {
+				...route,
+				pathname: slugForPath(page.path, pageManifest) ?? route.pathname,
+				hash: hashForAnchor(page.path, page.anchor, pageManifest),
+			}
+		},
+		[availableLanguages, manifestMap, maxPageDepth],
+	)
+
+	const replaceUrl = React.useCallback(
+		(route: RouteState) => {
+			const pathname = prependBasePath(route.pathname, normalizedBasePath)
+			window.history.replaceState(
+				{},
+				'',
+				`${pathname}${route.search}${route.hash}`,
+			)
+		},
+		[normalizedBasePath],
 	)
 
 	const syncFromRoute = React.useCallback(
@@ -247,7 +289,10 @@ export function BookContextProvider({
 		if (readerPathname === undefined) return
 
 		syncFromRoute(
-			{ ...publicRoute, pathname: readerPathname },
+			toPageRoute(
+				{ ...publicRoute, pathname: readerPathname },
+				validatedLanguage,
+			),
 			validatedLanguage,
 		)
 	}, [
@@ -257,8 +302,27 @@ export function BookContextProvider({
 		externalHash,
 		normalizedBasePath,
 		syncFromRoute,
+		toPageRoute,
 		validatedLanguage,
 	])
+
+	// The initial state already opens deep sections at their page; this
+	// brings the URL in line once mounted.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: on mount only
+	React.useEffect(() => {
+		if (hasExternalLocation || typeof window === 'undefined') return
+
+		const publicRoute = getWindowRoute()
+		const readerPathname = stripBasePath(
+			publicRoute.pathname,
+			normalizedBasePath,
+		)
+		if (readerPathname === undefined) return
+
+		const route = { ...publicRoute, pathname: readerPathname }
+		const pageRoute = toPageRoute(route, validatedLanguage)
+		if (pageRoute !== route) replaceUrl(pageRoute)
+	}, [])
 
 	React.useEffect(() => {
 		if (typeof window === 'undefined') return
@@ -271,15 +335,22 @@ export function BookContextProvider({
 			)
 			if (readerPathname === undefined) return
 
-			syncFromRoute(
-				{ ...publicRoute, pathname: readerPathname },
-				validatedLanguage,
-			)
+			const route = { ...publicRoute, pathname: readerPathname }
+			const pageRoute = toPageRoute(route, validatedLanguage)
+			syncFromRoute(pageRoute, validatedLanguage)
+			if (pageRoute !== route && !hasExternalLocation) replaceUrl(pageRoute)
 		}
 
 		window.addEventListener('popstate', handlePopState)
 		return () => window.removeEventListener('popstate', handlePopState)
-	}, [normalizedBasePath, syncFromRoute, validatedLanguage])
+	}, [
+		hasExternalLocation,
+		normalizedBasePath,
+		replaceUrl,
+		syncFromRoute,
+		toPageRoute,
+		validatedLanguage,
+	])
 
 	const navigateToUrl = React.useCallback<NavigateToUrl>(
 		(url, { replace = false } = {}) => {
@@ -288,10 +359,13 @@ export function BookContextProvider({
 				parsedRoute.pathname,
 				normalizedBasePath,
 			)
-			const route: RouteState = {
-				...parsedRoute,
-				pathname: strippedPathname ?? parsedRoute.pathname,
-			}
+			const route = toPageRoute(
+				{
+					...parsedRoute,
+					pathname: strippedPathname ?? parsedRoute.pathname,
+				},
+				validatedLanguage,
+			)
 
 			if (!route.search && typeof window !== 'undefined') {
 				const currentQuery = getSearchQuery(getWindowRoute())
@@ -313,7 +387,13 @@ export function BookContextProvider({
 			if (replace) window.history.replaceState({}, '', nextUrl)
 			else window.history.pushState({}, '', nextUrl)
 		},
-		[hasExternalLocation, normalizedBasePath, syncFromRoute, validatedLanguage],
+		[
+			hasExternalLocation,
+			normalizedBasePath,
+			syncFromRoute,
+			toPageRoute,
+			validatedLanguage,
+		],
 	)
 
 	const navigate = React.useCallback<ReaderValue['actions']['navigate']>(
@@ -329,14 +409,19 @@ export function BookContextProvider({
 
 			// Without slugs there is no URL to write: only the state changes.
 			if (manifest.slugStyle === 'none') {
-				setLocation({ language: validatedLanguage, path, anchor })
+				setLocation(
+					toPageLocation(
+						{ language: validatedLanguage, path, anchor },
+						maxPageDepth,
+					),
+				)
 				return
 			}
 			if (slug === undefined) return
 
 			navigateToUrl(`${slug}${hashForAnchor(path, anchor, manifest)}`, options)
 		},
-		[manifest, navigateToUrl, setLocation, validatedLanguage],
+		[manifest, maxPageDepth, navigateToUrl, setLocation, validatedLanguage],
 	)
 
 	const setQuery = React.useCallback((value: string) => {
@@ -424,7 +509,9 @@ export function BookContextProvider({
 }
 
 /**
- * Warns when prev/next can lead to sections that are rendered inline.
+ * Warns when prev/next can lead to sections without a page of their own.
+ * They open at their ancestor's page, whose next section is that same
+ * section again.
  */
 function useDepthWarning(book: BookContext, maxPageDepth: number) {
 	const navigationDepth = book.maxNavigationDepth ?? Infinity
@@ -432,7 +519,7 @@ function useDepthWarning(book: BookContext, maxPageDepth: number) {
 	React.useEffect(() => {
 		if (navigationDepth <= maxPageDepth) return
 		console.warn(
-			`maxNavigationDepth (${navigationDepth}) is deeper than the reader's maxPageDepth (${maxPageDepth}): prev/next will lead to sections already rendered inline.`,
+			`maxNavigationDepth (${navigationDepth}) is deeper than the reader's maxPageDepth (${maxPageDepth}): prev/next will lead to sections without a page of their own, and can get stuck on their ancestor's page.`,
 		)
 	}, [navigationDepth, maxPageDepth])
 }

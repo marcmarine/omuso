@@ -1,5 +1,5 @@
 import type { Manifest } from 'omuso'
-import { resolveLanguage } from '.'
+import { resolveLanguage, sectionLevel } from '.'
 import {
 	anchorForHash,
 	COVER_PATH,
@@ -70,6 +70,27 @@ export function writeStoredLocation({ language, path }: ReaderLocation) {
 
 export function isSameLocation(a: ReaderLocation, b: ReaderLocation) {
 	return a.language === b.language && a.path === b.path && a.anchor === b.anchor
+}
+
+/**
+ * Sections deeper than `maxPageDepth` have no page of their own: they open
+ * at their ancestor's page, scrolled to them (or to the anchor they had).
+ * Returns the same object when the location already is a page.
+ */
+export function toPageLocation(
+	location: ReaderLocation,
+	maxPageDepth: number,
+): ReaderLocation {
+	const { path, anchor } = location
+	if (path === COVER_PATH || sectionLevel(path) <= maxPageDepth) {
+		return location
+	}
+
+	return {
+		...location,
+		path: path.split('.').slice(0, maxPageDepth).join('.'),
+		anchor: anchor ?? path,
+	}
 }
 
 function withAnchor(
