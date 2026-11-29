@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { createContext } from 'omuso'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
+import { createRoot, type Root as DomRoot } from 'react-dom/client'
 import {
-	Reader,
-	ReaderRoot,
+	Root,
 	useReader,
 	useReaderI18n,
 	useReaderMetadata,
@@ -19,7 +18,7 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-let mounted: { root: Root; container: HTMLElement } | undefined
+let mounted: { root: DomRoot; container: HTMLElement } | undefined
 
 async function render(element: React.ReactNode) {
 	const container = document.createElement('div')
@@ -42,11 +41,11 @@ const heading = (container: HTMLElement) =>
 	container.querySelector('.om-content h1, .om-content h2, .om-content h3')
 		?.textContent
 
-describe('Reader', () => {
+describe('Root without children', () => {
 	test('opens the section in the URL', async () => {
 		window.history.pushState(null, '', '/libro/capitulo-dos')
 
-		const container = await render(<Reader book={book} defaultLanguage="en" />)
+		const container = await render(<Root book={book} defaultLanguage="en" />)
 
 		expect(heading(container)).toBe('Capítulo dos')
 	})
@@ -55,19 +54,19 @@ describe('Reader', () => {
 		writeStoredLocation({ language: 'en', path: '1.1.1' })
 		window.history.pushState(null, '', '/nowhere')
 
-		const container = await render(<Reader book={book} defaultLanguage="es" />)
+		const container = await render(<Root book={book} defaultLanguage="es" />)
 
 		expect(heading(container)).toBe('Part A')
 	})
 
 	test('opens the cover at the root', async () => {
-		const container = await render(<Reader book={book} defaultLanguage="en" />)
+		const container = await render(<Root book={book} defaultLanguage="en" />)
 
 		expect(container.querySelector('.om-cover')).not.toBeNull()
 	})
 })
 
-describe('ReaderRoot', () => {
+describe('Root', () => {
 	function Probe() {
 		const { state, meta } = useReader()
 		const metadata = useReaderMetadata()
@@ -93,9 +92,9 @@ describe('ReaderRoot', () => {
 
 	test('renders its children without DOM of its own', async () => {
 		const container = await render(
-			<ReaderRoot book={book} defaultLanguage="en">
+			<Root book={book} defaultLanguage="en">
 				<p>Inside</p>
-			</ReaderRoot>,
+			</Root>,
 		)
 
 		expect(container.innerHTML).toBe('<p>Inside</p>')
@@ -105,9 +104,9 @@ describe('ReaderRoot', () => {
 		window.history.pushState(null, '', '/libro/capitulo-uno')
 
 		const container = await render(
-			<ReaderRoot book={book} defaultLanguage="en">
+			<Root book={book} defaultLanguage="en">
 				<Probe />
-			</ReaderRoot>,
+			</Root>,
 		)
 
 		expect(JSON.parse(container.textContent ?? '')).toEqual({
@@ -127,9 +126,9 @@ describe('ReaderRoot', () => {
 		locale?: string
 	}) => {
 		const container = await render(
-			<ReaderRoot book={book} {...props}>
+			<Root book={book} {...props}>
 				<Probe />
-			</ReaderRoot>,
+			</Root>,
 		)
 		const { language, locale, label } = JSON.parse(container.textContent ?? '')
 		return { language, locale, label }
@@ -141,9 +140,9 @@ describe('ReaderRoot', () => {
 			markdowns: { es: '# Libro\n\nUno.', en: '# Book\n\nOne.' },
 		})
 		const container = await render(
-			<ReaderRoot book={spanishFirst}>
+			<Root book={spanishFirst}>
 				<Probe />
-			</ReaderRoot>,
+			</Root>,
 		)
 		const { language, locale, label } = JSON.parse(container.textContent ?? '')
 
@@ -200,11 +199,11 @@ describe('ReaderRoot', () => {
 		const consoleWarn = spyOn(console, 'warn').mockImplementation(warn)
 
 		await render(
-			<ReaderRoot book={book} defaultLanguage="en">
-				<ReaderRoot book={book} defaultLanguage="es">
+			<Root book={book} defaultLanguage="en">
+				<Root book={book} defaultLanguage="es">
 					<p>Inside</p>
-				</ReaderRoot>
-			</ReaderRoot>,
+				</Root>
+			</Root>,
 		)
 
 		expect(warn).toHaveBeenCalledTimes(1)
@@ -216,9 +215,9 @@ describe('ReaderRoot', () => {
 		const consoleWarn = spyOn(console, 'warn').mockImplementation(() => {})
 
 		await render(
-			<ReaderRoot book={book} defaultLanguage="en">
+			<Root book={book} defaultLanguage="en">
 				<p>Inside</p>
-			</ReaderRoot>,
+			</Root>,
 		)
 
 		expect(consoleWarn).not.toHaveBeenCalled()
