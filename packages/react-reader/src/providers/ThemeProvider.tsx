@@ -4,9 +4,15 @@ import {
 	useContext,
 	useEffect,
 	useMemo,
-	useState,
+	useSyncExternalStore,
 } from 'react'
-import { storageKey } from '../utils/storage'
+import {
+	readNothingStored,
+	readStorage,
+	storageKey,
+	subscribeStorage,
+	writeStorage,
+} from '../utils/storage'
 
 type Theme = 'light' | 'dark'
 
@@ -24,30 +30,34 @@ export type ThemeState = {
 
 const ThemeContext = createContext<ThemeState | undefined>(undefined)
 
-function getSystemTheme(): Theme {
-	if (typeof window === 'undefined') return 'light'
-	return window.matchMedia(DARK_SCHEME_QUERY).matches ? 'dark' : 'light'
+function subscribeSystemTheme(listener: () => void): () => void {
+	const media = window.matchMedia(DARK_SCHEME_QUERY)
+	media.addEventListener('change', listener)
+	return () => media.removeEventListener('change', listener)
 }
+
+const readSystemTheme = (): Theme =>
+	window.matchMedia(DARK_SCHEME_QUERY).matches ? 'dark' : 'light'
+
+// The server can't know the system theme: it renders light, and so does
+// the hydrating client, so their markup matches.
+const readServerTheme = (): Theme => 'light'
+
+const readStoredTheme = () => readStorage(STORAGE_KEY)
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
 	// Only set when the user picks a theme; until then we follow the system.
-	const [storedTheme, setStoredTheme] = useState<Theme | null>(() => {
-		if (typeof window === 'undefined') return null
-		const savedTheme = localStorage.getItem(STORAGE_KEY)
-		return isTheme(savedTheme) ? savedTheme : null
-	})
-	const [systemTheme, setSystemTheme] = useState<Theme>(getSystemTheme)
-	const theme = storedTheme ?? systemTheme
-
-	useEffect(() => {
-		if (typeof window === 'undefined') return
-
-		const media = window.matchMedia(DARK_SCHEME_QUERY)
-		const handleChange = () => setSystemTheme(media.matches ? 'dark' : 'light')
-
-		media.addEventListener('change', handleChange)
-		return () => media.removeEventListener('change', handleChange)
-	}, [])
+	const savedTheme = useSyncExternalStore(
+		subscribeStorage,
+		readStoredTheme,
+		readNothingStored,
+	)
+	const systemTheme = useSyncExternalStore(
+		subscribeSystemTheme,
+		readSystemTheme,
+		readServerTheme,
+	)
+	const theme = isTheme(savedTheme) ? savedTheme : systemTheme
 
 	useEffect(() => {
 		if (typeof window !== 'undefined') {
@@ -55,14 +65,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 		}
 	}, [theme])
 
-	const setTheme = useCallback((nextTheme: Theme) => {
-		localStorage.setItem(STORAGE_KEY, nextTheme)
-		setStoredTheme(nextTheme)
-	}, [])
-
 	const toggle = useCallback(() => {
-		setTheme(theme === 'light' ? 'dark' : 'light')
-	}, [setTheme, theme])
+		writeStorage(STORAGE_KEY, theme === 'light' ? 'dark' : 'light')
+	}, [theme])
 
 	const value = useMemo(() => ({ theme, toggle }), [theme, toggle])
 

@@ -32,7 +32,9 @@ export function ResizablePanel({
 	const startWidth = useRef(clampedInitialWidth)
 	const currentWidth = useRef(clampedInitialWidth)
 
-	const [width, setWidth] = useState(clampedInitialWidth)
+	// The width comes from the parent, which stores it on `onResizeEnd` and
+	// may change it after hydration, when the stored width is read.
+	const width = clampedInitialWidth
 	const [isResizing, setIsResizing] = useState(false)
 
 	const handleMouseDown = useCallback(
@@ -70,7 +72,6 @@ export function ResizablePanel({
 
 	const handleMouseUp = useCallback(() => {
 		setIsResizing(false)
-		setWidth(currentWidth.current)
 		if (onResizeEnd) {
 			onResizeEnd(currentWidth.current)
 		}

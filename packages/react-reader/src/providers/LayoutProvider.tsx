@@ -5,7 +5,6 @@ import {
 	useEffect,
 	useMemo,
 	useRef,
-	useState,
 } from 'react'
 import useLocalStorage from '../hooks/useLocalStorage'
 import { isWideLayout } from '../utils'
@@ -132,33 +131,12 @@ function usePanelState(
 	defaultOpen = false,
 	defaultWidth = 250,
 ): PanelState {
-	const [storedOpen, setStoredOpen] = useLocalStorage(`${key}Open`, defaultOpen)
-	const [storedWidth, setStoredWidth] = useLocalStorage(
-		`${key}Width`,
-		defaultWidth,
-	)
+	const [isOpen, setOpen] = useLocalStorage(`${key}Open`, defaultOpen)
+	const [width, setWidth] = useLocalStorage(`${key}Width`, defaultWidth)
 
-	const [isOpen, setIsOpen] = useState(storedOpen)
-	const [width, setWidthState] = useState(storedWidth)
-
-	const setOpen = useCallback(
-		(nextOpen: boolean) => {
-			setIsOpen(nextOpen)
-			setStoredOpen(nextOpen)
-		},
-		[setStoredOpen],
-	)
 	const open = useCallback(() => setOpen(true), [setOpen])
 	const close = useCallback(() => setOpen(false), [setOpen])
 	const toggle = useCallback(() => setOpen(!isOpen), [isOpen, setOpen])
-
-	const setWidth = useCallback(
-		(newWidth: number) => {
-			setWidthState(newWidth)
-			setStoredWidth(newWidth)
-		},
-		[setStoredWidth],
-	)
 
 	return useMemo(
 		() => ({ isOpen, open, close, toggle, width, setWidth }),

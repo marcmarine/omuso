@@ -234,6 +234,7 @@ export function BookContextProvider({
 				defaultLanguage,
 				availableLanguages,
 				manifestMap,
+				false,
 			),
 	)
 	const isVisible = React.useMemo(
@@ -327,6 +328,22 @@ export function BookContextProvider({
 		},
 		[availableLanguages, manifestMap, setLocation],
 	)
+
+	// The stored location applies after the first render, which ignores it
+	// to match server-rendered markup. A layout effect runs before paint, so
+	// without SSR the change isn't seen.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: on mount only
+	React.useLayoutEffect(() => {
+		setLocation(
+			getInitialLocation(
+				externalLocation,
+				normalizedBasePath,
+				defaultLanguage,
+				availableLanguages,
+				manifestMap,
+			),
+		)
+	}, [])
 
 	React.useEffect(() => {
 		writeStoredLocation(location)

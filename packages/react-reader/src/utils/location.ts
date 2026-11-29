@@ -174,15 +174,25 @@ function getInitialRoute(
 		: { ...publicRoute, pathname: routePathname }
 }
 
+/**
+ * Without `useStorage`, it ignores the stored location, as the server does,
+ * so the first render can match server-rendered markup.
+ */
 export function getInitialLocation(
 	externalLocation: Partial<Location> | undefined,
 	basePath: string,
 	defaultLanguage: string | undefined,
 	availableLanguages: string[],
 	manifestMap: Record<string, Manifest>,
+	useStorage = true,
 ): ReaderLocation {
 	const route = getInitialRoute(externalLocation, basePath)
-	const storedLocation = readStoredLocation(defaultLanguage, availableLanguages)
+	const storedLocation = useStorage
+		? readStoredLocation(defaultLanguage, availableLanguages)
+		: {
+				language: resolveLanguage([defaultLanguage], availableLanguages),
+				path: COVER_PATH,
+			}
 
 	return (
 		(route
