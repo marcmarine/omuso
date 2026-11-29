@@ -102,36 +102,43 @@ describe('stripBasePath', () => {
 })
 
 describe('getWindowRoute', () => {
-	test('reads the pathname and search of the window', () => {
-		window.history.pushState(null, '', '/book?query=one')
+	test('reads the pathname, search and hash of the window', () => {
+		window.history.pushState(null, '', '/book?query=one#part')
 
 		expect(getWindowRoute()).toEqual({
 			pathname: '/book',
 			search: '?query=one',
+			hash: '#part',
 		})
 	})
 })
 
 describe('parseRoute', () => {
-	test('parses a URL string, ignoring its origin and hash', () => {
+	test('parses a URL string, ignoring its origin', () => {
 		expect(parseRoute('/book?query=one')).toEqual({
 			pathname: '/book',
 			search: '?query=one',
+			hash: '',
 		})
 		expect(parseRoute('https://example.com/book#part')).toEqual({
 			pathname: '/book',
 			search: '',
+			hash: '#part',
 		})
 	})
 
 	test('maps an empty string to the root', () => {
-		expect(parseRoute('')).toEqual({ pathname: '/', search: '' })
+		expect(parseRoute('')).toEqual({ pathname: '/', search: '', hash: '' })
 	})
 
 	test('without input, reads the window', () => {
 		window.history.pushState(null, '', '/book?query=one')
 
-		expect(parseRoute()).toEqual({ pathname: '/book', search: '?query=one' })
+		expect(parseRoute()).toEqual({
+			pathname: '/book',
+			search: '?query=one',
+			hash: '',
+		})
 	})
 
 	test('fills what a location object leaves out from the window', () => {
@@ -140,17 +147,20 @@ describe('parseRoute', () => {
 		expect(parseRoute({ search: '?query=two' })).toEqual({
 			pathname: '/book',
 			search: '?query=two',
+			hash: '',
 		})
 		// A location without `search` keeps the window's query, even for
 		// another pathname.
 		expect(parseRoute({ pathname: '/libro' })).toEqual({
 			pathname: '/libro',
 			search: '?query=one',
+			hash: '',
 		})
 		// An empty `search` is kept as given.
 		expect(parseRoute({ pathname: '/libro', search: '' })).toEqual({
 			pathname: '/libro',
 			search: '',
+			hash: '',
 		})
 	})
 })

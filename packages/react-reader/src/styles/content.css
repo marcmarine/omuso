@@ -49,6 +49,11 @@
 	font-family: var(--om-font-heading);
 }
 
+/* Room above the title when the page scrolls to the section as an anchor. */
+.om-section {
+	scroll-margin-top: 1.5rem;
+}
+
 .om-content__body .om-heading + .om-section > .om-heading {
 	margin-top: 0;
 }

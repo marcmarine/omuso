@@ -11,6 +11,7 @@ import { resolveLanguage } from '../utils'
 import {
 	getInitialLocation,
 	getInitialSearchQuery,
+	isSameLocation,
 	type ReaderLocation,
 	resolveReaderLocation,
 	writeStoredLocation,
@@ -19,6 +20,8 @@ import {
 	COVER_PATH,
 	getSearchQuery,
 	getWindowRoute,
+	hashForAnchor,
+	isAnchorWithin,
 	normalizeBasePath,
 	parseRoute,
 	prependBasePath,
@@ -32,7 +35,16 @@ import { pruneTableOfContents } from '../utils/toc'
  * Where to navigate: a section of the book or the cover. The reader turns
  * it into a URL with the section's slug.
  */
-export type ReaderTarget = { path: string } | 'cover'
+export type ReaderTarget =
+	| {
+			path: string
+			/**
+			 * The path of a subsection of `path` to scroll to. Ignored when it
+			 * isn't one.
+			 */
+			anchor?: string
+	  }
+	| 'cover'
 
 export type NavigateOptions = {
 	/**
@@ -57,6 +69,11 @@ export type ReaderValue = {
 		 * section's content leaves out the sections the filter hides.
 		 */
 		session: Session
+		/**
+		 * The path of the subsection the reader was sent to within the
+		 * current page, from the URL hash or `navigate`.
+		 */
+		anchor: string | undefined
 		/**
 		 * The table of contents of the active language, without the sections
 		 * the filter hides.
@@ -152,15 +169,11 @@ export function BookContextProvider({
 	)
 
 	const setLocation = React.useCallback((nextLocation: ReaderLocation) => {
-		setLocationState((previousLocation) => {
-			if (
-				previousLocation.language === nextLocation.language &&
-				previousLocation.path === nextLocation.path
-			) {
-				return previousLocation
-			}
-			return nextLocation
-		})
+		setLocationState((previousLocation) =>
+			isSameLocation(previousLocation, nextLocation)
+				? previousLocation
+				: nextLocation,
+		)
 	}, [])
 
 	const validatedLanguage = useMemo(
@@ -199,22 +212,9 @@ export function BookContextProvider({
 				return
 			}
 
-			if (
-				nextLocation.language === location.language &&
-				nextLocation.path === location.path
-			) {
-				return
-			}
-
 			setLocation(nextLocation)
 		},
-		[
-			availableLanguages,
-			location.language,
-			location.path,
-			manifestMap,
-			setLocation,
-		],
+		[availableLanguages, manifestMap, setLocation],
 	)
 
 	React.useEffect(() => {
@@ -223,6 +223,7 @@ export function BookContextProvider({
 
 	const externalPathname = externalLocation?.pathname
 	const externalSearch = externalLocation?.search
+	const externalHash = externalLocation?.hash
 	const hasExternalLocation =
 		externalPathname !== undefined || externalSearch !== undefined
 	const routeSyncInitializedRef = React.useRef(false)
@@ -237,6 +238,7 @@ export function BookContextProvider({
 		const publicRoute = parseRoute({
 			pathname: externalPathname,
 			search: externalSearch,
+			hash: externalHash,
 		})
 		const readerPathname = stripBasePath(
 			publicRoute.pathname,
@@ -245,13 +247,14 @@ export function BookContextProvider({
 		if (readerPathname === undefined) return
 
 		syncFromRoute(
-			{ pathname: readerPathname, search: publicRoute.search },
+			{ ...publicRoute, pathname: readerPathname },
 			validatedLanguage,
 		)
 	}, [
 		hasExternalLocation,
 		externalPathname,
 		externalSearch,
+		externalHash,
 		normalizedBasePath,
 		syncFromRoute,
 		validatedLanguage,
@@ -269,7 +272,7 @@ export function BookContextProvider({
 			if (readerPathname === undefined) return
 
 			syncFromRoute(
-				{ pathname: readerPathname, search: publicRoute.search },
+				{ ...publicRoute, pathname: readerPathname },
 				validatedLanguage,
 			)
 		}
@@ -304,9 +307,9 @@ export function BookContextProvider({
 			}
 
 			const nextPathname = prependBasePath(route.pathname, normalizedBasePath)
-			const nextUrl = `${nextPathname}${route.search}`
-			const currentUrl = `${window.location.pathname}${window.location.search}`
-			if (nextUrl === currentUrl) return
+			const nextUrl = `${nextPathname}${route.search}${route.hash}`
+			const { pathname, search, hash } = window.location
+			if (nextUrl === `${pathname}${search}${hash}`) return
 			if (replace) window.history.replaceState({}, '', nextUrl)
 			else window.history.pushState({}, '', nextUrl)
 		},
@@ -316,16 +319,22 @@ export function BookContextProvider({
 	const navigate = React.useCallback<ReaderValue['actions']['navigate']>(
 		(target, options) => {
 			const path = target === 'cover' ? COVER_PATH : target.path
+			const anchor =
+				target !== 'cover' &&
+				target.anchor &&
+				isAnchorWithin(target.anchor, path)
+					? target.anchor
+					: undefined
 			const slug = slugForPath(path, manifest)
 
 			// Without slugs there is no URL to write: only the state changes.
 			if (manifest.slugStyle === 'none') {
-				setLocation({ language: validatedLanguage, path })
+				setLocation({ language: validatedLanguage, path, anchor })
 				return
 			}
 			if (slug === undefined) return
 
-			navigateToUrl(slug, options)
+			navigateToUrl(`${slug}${hashForAnchor(path, anchor, manifest)}`, options)
 		},
 		[manifest, navigateToUrl, setLocation, validatedLanguage],
 	)
@@ -344,29 +353,28 @@ export function BookContextProvider({
 
 	const setLanguage = React.useCallback(
 		(newLanguage: string) => {
-			setLocation({
-				language: newLanguage,
-				path: location.path,
-			})
+			setLocation({ ...location, language: newLanguage })
 
 			if (hasExternalLocation || typeof window === 'undefined') return
 
 			// Keep the URL on the same section, using its slug in the new
 			// language, so a reload does not resolve back to the old one.
 			const newManifest = manifestMap[newLanguage]
-			const slug = newManifest && slugForPath(location.path, newManifest)
+			if (!newManifest) return
+			const slug = slugForPath(location.path, newManifest)
 			if (slug === undefined) return
 
 			const nextPathname = prependBasePath(slug, normalizedBasePath)
-			const nextUrl = `${nextPathname}${window.location.search}`
-			const currentUrl = `${window.location.pathname}${window.location.search}`
-			if (nextUrl !== currentUrl) {
+			const hash = hashForAnchor(location.path, location.anchor, newManifest)
+			const nextUrl = `${nextPathname}${window.location.search}${hash}`
+			const { pathname, search } = window.location
+			if (nextUrl !== `${pathname}${search}${window.location.hash}`) {
 				window.history.replaceState({}, '', nextUrl)
 			}
 		},
 		[
 			hasExternalLocation,
-			location.path,
+			location,
 			manifestMap,
 			normalizedBasePath,
 			setLocation,
@@ -379,8 +387,13 @@ export function BookContextProvider({
 	)
 
 	const state = React.useMemo<ReaderValue['state']>(
-		() => ({ language: validatedLanguage, session, toc }),
-		[validatedLanguage, session, toc],
+		() => ({
+			language: validatedLanguage,
+			session,
+			anchor: location.anchor,
+			toc,
+		}),
+		[validatedLanguage, session, location.anchor, toc],
 	)
 	const actions = React.useMemo<ReaderValue['actions']>(
 		() => ({ navigate, setQuery, clearQuery, setLanguage }),

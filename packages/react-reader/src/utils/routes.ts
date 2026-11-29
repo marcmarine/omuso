@@ -1,4 +1,4 @@
-import type { Manifest } from 'omuso'
+import { isPathWithin, type Manifest } from 'omuso'
 
 /**
  * The path of the cover, which is not a section of the document.
@@ -16,6 +16,59 @@ export function slugForPath(
 	if (manifest.slugStyle === 'none') return undefined
 	if (path === COVER_PATH) return '/'
 	return manifest.slugs[path]
+}
+
+/**
+ * The URL hash for a section shown within a page: the section's slug
+ * relative to the page's (`/cap` and `/cap/grupo/hija` → `#grupo/hija`).
+ * Empty when the anchor doesn't lie within the page or there are no slugs.
+ */
+export function hashForAnchor(
+	path: string,
+	anchor: string | undefined,
+	manifest: Manifest,
+): string {
+	if (!anchor || !isAnchorWithin(anchor, path)) return ''
+
+	const pageSlug = slugForPath(path, manifest)
+	const anchorSlug = slugForPath(anchor, manifest)
+	if (!pageSlug || !anchorSlug?.startsWith(`${pageSlug}/`)) return ''
+
+	return `#${anchorSlug.slice(pageSlug.length + 1)}`
+}
+
+/**
+ * The section a URL hash points to within a page; undoes `hashForAnchor`.
+ */
+export function anchorForHash(
+	path: string,
+	hash: string,
+	manifest: Manifest,
+): string | undefined {
+	const fragment = hash.replace(/^#/, '')
+	const pageSlug = slugForPath(path, manifest)
+	if (!fragment || !pageSlug || path === COVER_PATH) return undefined
+
+	const slug = `${pageSlug}/${fragment}`
+	let anchor = manifest.pathBySlug[slug]
+	if (anchor === undefined) {
+		try {
+			anchor = manifest.pathBySlug[decodeURIComponent(slug)]
+		} catch {
+			return undefined
+		}
+	}
+	return anchor !== undefined && isAnchorWithin(anchor, path)
+		? anchor
+		: undefined
+}
+
+/**
+ * Whether `anchor` can be an anchor of the page at `path`: one of its
+ * subsections, at any depth.
+ */
+export function isAnchorWithin(anchor: string, path: string): boolean {
+	return path !== COVER_PATH && anchor !== path && isPathWithin(anchor, path)
 }
 
 export function normalizeBasePath(basePath?: string): string {
@@ -68,22 +121,27 @@ export function stripBasePath(
 export type RouteState = {
 	pathname: string
 	search: string
+	/**
+	 * With the leading `#`, or empty.
+	 */
+	hash: string
 }
 
 export function getWindowRoute(): RouteState {
 	if (typeof window === 'undefined') {
-		return { pathname: '/', search: '' }
+		return { pathname: '/', search: '', hash: '' }
 	}
 
 	return {
 		pathname: window.location.pathname || '/',
 		search: window.location.search || '',
+		hash: window.location.hash || '',
 	}
 }
 
 export function parseRoute(input?: string | Partial<Location>): RouteState {
 	if (typeof input === 'string') {
-		if (!input) return { pathname: '/', search: '' }
+		if (!input) return { pathname: '/', search: '', hash: '' }
 
 		try {
 			const origin =
@@ -94,12 +152,15 @@ export function parseRoute(input?: string | Partial<Location>): RouteState {
 			return {
 				pathname: parsed.pathname || '/',
 				search: parsed.search || '',
+				hash: parsed.hash || '',
 			}
 		} catch {
-			const [rawPathname, ...rest] = input.split('?')
+			const [beforeHash, ...afterHash] = input.split('#')
+			const [rawPathname, ...rest] = (beforeHash ?? '').split('?')
 			return {
 				pathname: rawPathname || '/',
 				search: rest.length > 0 ? `?${rest.join('?')}` : '',
+				hash: afterHash.length > 0 ? `#${afterHash.join('#')}` : '',
 			}
 		}
 	}
@@ -110,6 +171,7 @@ export function parseRoute(input?: string | Partial<Location>): RouteState {
 		return {
 			pathname: input.pathname || windowRoute.pathname,
 			search: input.search ?? windowRoute.search,
+			hash: input.hash ?? windowRoute.hash,
 		}
 	}
 

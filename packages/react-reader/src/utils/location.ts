@@ -1,6 +1,7 @@
 import type { Manifest } from 'omuso'
 import { resolveLanguage } from '.'
 import {
+	anchorForHash,
 	COVER_PATH,
 	getSearchQuery,
 	parseRoute,
@@ -14,6 +15,10 @@ const LOCATION_STORAGE_KEY = storageKey('location')
 export type ReaderLocation = {
 	language: string
 	path: string
+	/**
+	 * A section within the page to scroll to.
+	 */
+	anchor?: string
 }
 
 function readStoredLocation(
@@ -51,9 +56,30 @@ function readStoredLocation(
 	return fallback
 }
 
-export function writeStoredLocation(location: ReaderLocation) {
+/**
+ * Stores the page only: the anchor is where the reader was sent, not where
+ * they stopped reading.
+ */
+export function writeStoredLocation({ language, path }: ReaderLocation) {
 	if (typeof window === 'undefined') return
-	window.localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(location))
+	window.localStorage.setItem(
+		LOCATION_STORAGE_KEY,
+		JSON.stringify({ language, path }),
+	)
+}
+
+export function isSameLocation(a: ReaderLocation, b: ReaderLocation) {
+	return a.language === b.language && a.path === b.path && a.anchor === b.anchor
+}
+
+function withAnchor(
+	location: ReaderLocation,
+	hash: string,
+	manifestMap: Record<string, Manifest>,
+): ReaderLocation {
+	const manifest = manifestMap[location.language]
+	const anchor = manifest && anchorForHash(location.path, hash, manifest)
+	return anchor ? { ...location, anchor } : location
 }
 
 function resolvePathInLanguage(
@@ -93,14 +119,18 @@ export function resolveReaderLocation(
 		manifestMap,
 	)
 	if (preferredPath !== undefined) {
-		return { language: preferredLanguage, path: preferredPath }
+		return withAnchor(
+			{ language: preferredLanguage, path: preferredPath },
+			route.hash,
+			manifestMap,
+		)
 	}
 
 	for (const language of availableLanguages) {
 		if (language === preferredLanguage) continue
 		const path = resolvePathInLanguage(pathname, language, manifestMap)
 		if (path !== undefined) {
-			return { language, path }
+			return withAnchor({ language, path }, route.hash, manifestMap)
 		}
 	}
 
@@ -120,7 +150,7 @@ function getInitialRoute(
 
 	return routePathname === undefined
 		? undefined
-		: { pathname: routePathname, search: publicRoute.search }
+		: { ...publicRoute, pathname: routePathname }
 }
 
 export function getInitialLocation(

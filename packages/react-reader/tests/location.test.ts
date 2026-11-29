@@ -12,7 +12,11 @@ import { book, wikiBook } from './fixtures'
 const languages = book.languages
 const manifests = book.manifests
 
-const route = (pathname: string, search = '') => ({ pathname, search })
+const route = (pathname: string, search = '') => ({
+	pathname,
+	search,
+	hash: '',
+})
 
 describe('resolveReaderLocation', () => {
 	test('maps the root to the cover in the preferred language', () => {
