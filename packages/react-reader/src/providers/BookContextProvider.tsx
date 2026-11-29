@@ -16,6 +16,7 @@ import {
 	writeStoredLocation,
 } from '../utils/location'
 import {
+	COVER_PATH,
 	getSearchQuery,
 	getWindowRoute,
 	normalizeBasePath,
@@ -26,6 +27,20 @@ import {
 	stripBasePath,
 } from '../utils/routes'
 import { pruneTableOfContents } from '../utils/toc'
+
+/**
+ * Where to navigate: a section of the book or the cover. The reader turns
+ * it into a URL with the section's slug.
+ */
+export type ReaderTarget = { path: string } | 'cover'
+
+export type NavigateOptions = {
+	/**
+	 * Replaces the current history entry instead of adding one, so going
+	 * back skips the section navigated from.
+	 */
+	replace?: boolean
+}
 
 /**
  * The reader's live state, the actions that change it and the reference
@@ -50,10 +65,10 @@ export type ReaderValue = {
 	}
 	actions: {
 		/**
-		 * Navigates to a URL (slug) or to a section `path`. Paths go through
-		 * their slug when the book has one, so the URL stays in sync.
+		 * Navigates to a section or to the cover. Sections go through their
+		 * slug when the book has one, so the URL stays in sync.
 		 */
-		navigate: (target: string | { path: string }) => void
+		navigate: (target: ReaderTarget, options?: NavigateOptions) => void
 		setQuery: (query: string) => void
 		clearQuery: () => void
 		setLanguage: (language: string) => void
@@ -77,6 +92,24 @@ export type ReaderValue = {
 export const ReaderValueContext = React.createContext<ReaderValue | undefined>(
 	undefined,
 )
+
+type NavigateToUrl = (url: string, options?: NavigateOptions) => void
+
+/**
+ * Navigation by URL, for `Link`. Kept out of `useReader()`: the public API
+ * navigates to sections, and URLs are an implementation detail.
+ */
+const NavigateToUrlContext = React.createContext<NavigateToUrl | undefined>(
+	undefined,
+)
+
+export function useNavigateToUrl(): NavigateToUrl {
+	const navigateToUrl = React.useContext(NavigateToUrlContext)
+	if (!navigateToUrl) {
+		throw new Error('useNavigateToUrl must be used within a reader Root')
+	}
+	return navigateToUrl
+}
 
 export function BookContextProvider({
 	children,
@@ -245,19 +278,9 @@ export function BookContextProvider({
 		return () => window.removeEventListener('popstate', handlePopState)
 	}, [normalizedBasePath, syncFromRoute, validatedLanguage])
 
-	const navigate = React.useCallback(
-		(target: string | { path: string }) => {
-			const currentSlug =
-				typeof target === 'string' ? target : slugForPath(target.path, manifest)
-
-			if (currentSlug === undefined && typeof target !== 'string') {
-				setLocation({ language: validatedLanguage, path: target.path })
-				return
-			}
-
-			if (!currentSlug) return
-
-			const parsedRoute = parseRoute(currentSlug)
+	const navigateToUrl = React.useCallback<NavigateToUrl>(
+		(url, { replace = false } = {}) => {
+			const parsedRoute = parseRoute(url)
 			const strippedPathname = stripBasePath(
 				parsedRoute.pathname,
 				normalizedBasePath,
@@ -283,18 +306,28 @@ export function BookContextProvider({
 			const nextPathname = prependBasePath(route.pathname, normalizedBasePath)
 			const nextUrl = `${nextPathname}${route.search}`
 			const currentUrl = `${window.location.pathname}${window.location.search}`
-			if (nextUrl !== currentUrl) {
-				window.history.pushState({}, '', nextUrl)
-			}
+			if (nextUrl === currentUrl) return
+			if (replace) window.history.replaceState({}, '', nextUrl)
+			else window.history.pushState({}, '', nextUrl)
 		},
-		[
-			hasExternalLocation,
-			manifest,
-			normalizedBasePath,
-			setLocation,
-			syncFromRoute,
-			validatedLanguage,
-		],
+		[hasExternalLocation, normalizedBasePath, syncFromRoute, validatedLanguage],
+	)
+
+	const navigate = React.useCallback<ReaderValue['actions']['navigate']>(
+		(target, options) => {
+			const path = target === 'cover' ? COVER_PATH : target.path
+			const slug = slugForPath(path, manifest)
+
+			// Without slugs there is no URL to write: only the state changes.
+			if (manifest.slugStyle === 'none') {
+				setLocation({ language: validatedLanguage, path })
+				return
+			}
+			if (slug === undefined) return
+
+			navigateToUrl(slug, options)
+		},
+		[manifest, navigateToUrl, setLocation, validatedLanguage],
 	)
 
 	const setQuery = React.useCallback((value: string) => {
@@ -370,7 +403,9 @@ export function BookContextProvider({
 
 	return (
 		<ReaderValueContext.Provider value={value}>
-			{children}
+			<NavigateToUrlContext.Provider value={navigateToUrl}>
+				{children}
+			</NavigateToUrlContext.Provider>
 		</ReaderValueContext.Provider>
 	)
 }

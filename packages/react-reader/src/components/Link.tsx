@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useReader } from '../providers/BookContextProvider'
+import { useNavigateToUrl, useReader } from '../providers/BookContextProvider'
 import { useLayout } from '../providers/LayoutProvider'
 import { useRoutingStrategy } from '../providers/RoutingProvider'
 import { prependBasePath, slugForPath } from '../utils/routes'
@@ -51,6 +51,7 @@ export function Link({
 		actions: { navigate },
 		meta: { basePath, manifest },
 	} = useReader()
+	const navigateToUrl = useNavigateToUrl()
 	const { closePanelsIfNarrow } = useLayout()
 
 	const slug = to ?? slugForPath(path as string, manifest)
@@ -112,7 +113,7 @@ export function Link({
 
 		if (Component === 'a') {
 			event.preventDefault()
-			navigate(destination)
+			navigateToUrl(destination)
 		}
 	}
 

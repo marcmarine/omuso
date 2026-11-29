@@ -11,6 +11,8 @@ export { ParagraphElement as ReaderParagraph } from './content/ParagraphElement'
 export { useShortcut } from './hooks/useShortcut'
 export type { ReaderValue as ReaderContext } from './providers/BookContextProvider'
 export {
+	type NavigateOptions,
+	type ReaderTarget,
 	type ReaderValue,
 	useReader,
 	useReaderMetadata,
