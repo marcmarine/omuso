@@ -12,6 +12,7 @@ export { useShortcut } from './hooks/useShortcut'
 export type { ReaderValue as ReaderContext } from './providers/BookContextProvider'
 export {
 	type NavigateOptions,
+	type ReaderRouter,
 	type ReaderTarget,
 	type ReaderValue,
 	useReader,

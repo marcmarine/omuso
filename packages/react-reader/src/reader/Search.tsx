@@ -111,18 +111,6 @@ function SearchInput() {
 	}, [query])
 
 	useEffect(() => {
-		if (value) {
-			const url = new URL(window.location.href)
-			url.searchParams.set('query', value)
-			window.history.replaceState({}, '', url)
-		} else {
-			const url = new URL(window.location.href)
-			url.searchParams.delete('query')
-			window.history.replaceState({}, '', url)
-		}
-	}, [value])
-
-	useEffect(() => {
 		const handler = setTimeout(() => {
 			submittedQueryRef.current = value
 			setQuery(value)

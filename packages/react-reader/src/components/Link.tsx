@@ -98,8 +98,6 @@ export function Link({
 	const publicDestination = isExternalHref(destination)
 		? destination
 		: toPublicDestination(destination, basePath)
-	const linkProps =
-		Component === 'a' ? { href: publicDestination } : { to: publicDestination }
 
 	const handleClick = (event: React.MouseEvent<HTMLElement>) => {
 		onClick?.(event)
@@ -119,7 +117,7 @@ export function Link({
 
 	return (
 		<Component
-			{...linkProps}
+			href={publicDestination}
 			{...props}
 			onClick={handleClick}
 			onKeyDown={onKeyDown}

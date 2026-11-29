@@ -47,6 +47,27 @@ export type ReaderTarget =
 	  }
 	| 'cover'
 
+/**
+ * An external router the reader delegates the URL to, instead of reading
+ * and writing `window.history` itself.
+ */
+export interface ReaderRouter {
+	/**
+	 * The current URL. The reader follows it whenever it changes.
+	 */
+	location: Partial<Location>
+	/**
+	 * Called for every URL change the reader makes (navigation, redirects,
+	 * language and search), with the full public URL, `basePath` included.
+	 */
+	navigate: (url: string, options: { replace: boolean }) => void
+	/**
+	 * Renders the reader's links. It receives `href`, like `next/link` or an
+	 * `<a>`. Defaults to an `<a>` whose clicks go through `navigate`.
+	 */
+	Link?: React.ElementType
+}
+
 export type NavigateOptions = {
 	/**
 	 * Replaces the current history entry instead of adding one, so going
@@ -133,7 +154,7 @@ export function BookContextProvider({
 	children,
 	defaultLanguage,
 	book,
-	location: externalLocation,
+	router,
 	basePath,
 	filter,
 	redirect,
@@ -142,7 +163,7 @@ export function BookContextProvider({
 	children: React.ReactNode
 	defaultLanguage?: string
 	book: BookContext
-	location?: Partial<Location>
+	router?: ReaderRouter
 	basePath?: string
 	filter?: SectionFilter
 	redirect?: ReaderRedirect
@@ -156,6 +177,43 @@ export function BookContextProvider({
 	const normalizedBasePath = useMemo(
 		() => normalizeBasePath(basePath),
 		[basePath],
+	)
+
+	const externalLocation = router?.location
+	const hasRouter = router !== undefined
+	// Apps often pass the router as an object literal: read it through a
+	// ref so the actions keep their identity across renders.
+	const routerRef = React.useRef(router)
+	routerRef.current = router
+
+	/**
+	 * The current public URL, from the router or the window.
+	 */
+	const getCurrentRoute = React.useCallback(
+		(): RouteState =>
+			routerRef.current
+				? parseRoute(routerRef.current.location)
+				: getWindowRoute(),
+		[],
+	)
+
+	/**
+	 * Every URL change goes through here: to the router when there is one,
+	 * else to `window.history`.
+	 */
+	const writeUrl = React.useCallback(
+		(url: string, { replace }: { replace: boolean }) => {
+			const { pathname, search, hash } = getCurrentRoute()
+			if (url === `${pathname}${search}${hash}`) return
+			if (routerRef.current) {
+				routerRef.current.navigate(url, { replace })
+				return
+			}
+			if (typeof window === 'undefined') return
+			if (replace) window.history.replaceState({}, '', url)
+			else window.history.pushState({}, '', url)
+		},
+		[getCurrentRoute],
 	)
 
 	// The location as requested (URL, `navigate`), and the one the reader
@@ -267,12 +325,10 @@ export function BookContextProvider({
 	const externalPathname = externalLocation?.pathname
 	const externalSearch = externalLocation?.search
 	const externalHash = externalLocation?.hash
-	const hasExternalLocation =
-		externalPathname !== undefined || externalSearch !== undefined
 	const routeSyncInitializedRef = React.useRef(false)
 
 	React.useEffect(() => {
-		if (!hasExternalLocation) return
+		if (!hasRouter) return
 		if (!routeSyncInitializedRef.current) {
 			routeSyncInitializedRef.current = true
 			return
@@ -294,7 +350,7 @@ export function BookContextProvider({
 			validatedLanguage,
 		)
 	}, [
-		hasExternalLocation,
+		hasRouter,
 		externalPathname,
 		externalSearch,
 		externalHash,
@@ -310,7 +366,6 @@ export function BookContextProvider({
 		if (location === requestedLocation) return
 		setLocation(location)
 
-		if (hasExternalLocation || typeof window === 'undefined') return
 		const resolvedManifest = manifestMap[location.language]
 		if (!resolvedManifest) return
 		const slug = slugForPath(location.path, resolvedManifest)
@@ -318,22 +373,22 @@ export function BookContextProvider({
 
 		const pathname = prependBasePath(slug, normalizedBasePath)
 		const hash = hashForAnchor(location.path, location.anchor, resolvedManifest)
-		window.history.replaceState(
-			{},
-			'',
-			`${pathname}${window.location.search}${hash}`,
-		)
+		writeUrl(`${pathname}${getCurrentRoute().search}${hash}`, {
+			replace: true,
+		})
 	}, [
-		hasExternalLocation,
+		getCurrentRoute,
 		location,
 		manifestMap,
 		normalizedBasePath,
 		requestedLocation,
 		setLocation,
+		writeUrl,
 	])
 
+	// With a router, the reader follows `router.location` instead.
 	React.useEffect(() => {
-		if (typeof window === 'undefined') return
+		if (hasRouter || typeof window === 'undefined') return
 
 		const handlePopState = () => {
 			const publicRoute = getWindowRoute()
@@ -351,7 +406,7 @@ export function BookContextProvider({
 
 		window.addEventListener('popstate', handlePopState)
 		return () => window.removeEventListener('popstate', handlePopState)
-	}, [normalizedBasePath, syncFromRoute, validatedLanguage])
+	}, [hasRouter, normalizedBasePath, syncFromRoute, validatedLanguage])
 
 	const navigateToUrl = React.useCallback<NavigateToUrl>(
 		(url, { replace = false } = {}) => {
@@ -370,8 +425,8 @@ export function BookContextProvider({
 				validatedLanguage,
 			)
 
-			if (!route.search && typeof window !== 'undefined') {
-				const currentQuery = getSearchQuery(getWindowRoute())
+			if (!route.search) {
+				const currentQuery = getSearchQuery(getCurrentRoute())
 				if (currentQuery) {
 					route.search = `?query=${encodeURIComponent(currentQuery)}`
 				}
@@ -379,23 +434,16 @@ export function BookContextProvider({
 
 			syncFromRoute(route, validatedLanguage)
 
-			if (hasExternalLocation || typeof window === 'undefined') {
-				return
-			}
-
 			const nextPathname = prependBasePath(route.pathname, normalizedBasePath)
-			const nextUrl = `${nextPathname}${route.search}${route.hash}`
-			const { pathname, search, hash } = window.location
-			if (nextUrl === `${pathname}${search}${hash}`) return
-			if (replace) window.history.replaceState({}, '', nextUrl)
-			else window.history.pushState({}, '', nextUrl)
+			writeUrl(`${nextPathname}${route.search}${route.hash}`, { replace })
 		},
 		[
-			hasExternalLocation,
+			getCurrentRoute,
 			normalizedBasePath,
 			syncFromRoute,
 			toResolvedRoute,
 			validatedLanguage,
+			writeUrl,
 		],
 	)
 
@@ -422,23 +470,41 @@ export function BookContextProvider({
 		[manifest, navigateToUrl, setLocation, validatedLanguage],
 	)
 
-	const setQuery = React.useCallback((value: string) => {
-		setSearchQuery((previousValue) =>
-			previousValue === value ? previousValue : value,
-		)
-	}, [])
+	// The query lives in `?query`, replacing the history entry: each search
+	// is not a step to go back to.
+	const writeQuery = React.useCallback(
+		(query: string | undefined) => {
+			const { pathname, search, hash } = getCurrentRoute()
+			const params = new URLSearchParams(search)
+			if (query) params.set('query', query)
+			else params.delete('query')
+			const encoded = params.toString()
+			const nextSearch = encoded ? `?${encoded}` : ''
+			writeUrl(`${pathname}${nextSearch}${hash}`, { replace: true })
+		},
+		[getCurrentRoute, writeUrl],
+	)
+
+	const setQuery = React.useCallback(
+		(value: string) => {
+			setSearchQuery((previousValue) =>
+				previousValue === value ? previousValue : value,
+			)
+			writeQuery(value)
+		},
+		[writeQuery],
+	)
 
 	const clearQuery = React.useCallback(() => {
 		setSearchQuery((previousValue) =>
 			previousValue === undefined ? previousValue : undefined,
 		)
-	}, [])
+		writeQuery(undefined)
+	}, [writeQuery])
 
 	const setLanguage = React.useCallback(
 		(newLanguage: string) => {
 			setLocation({ ...location, language: newLanguage })
-
-			if (hasExternalLocation || typeof window === 'undefined') return
 
 			// Keep the URL on the same section, using its slug in the new
 			// language, so a reload does not resolve back to the old one.
@@ -449,18 +515,17 @@ export function BookContextProvider({
 
 			const nextPathname = prependBasePath(slug, normalizedBasePath)
 			const hash = hashForAnchor(location.path, location.anchor, newManifest)
-			const nextUrl = `${nextPathname}${window.location.search}${hash}`
-			const { pathname, search } = window.location
-			if (nextUrl !== `${pathname}${search}${window.location.hash}`) {
-				window.history.replaceState({}, '', nextUrl)
-			}
+			writeUrl(`${nextPathname}${getCurrentRoute().search}${hash}`, {
+				replace: true,
+			})
 		},
 		[
-			hasExternalLocation,
+			getCurrentRoute,
 			location,
 			manifestMap,
 			normalizedBasePath,
 			setLocation,
+			writeUrl,
 		],
 	)
 

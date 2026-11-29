@@ -1,6 +1,9 @@
 import type { BookContext, SectionFilter } from 'omuso'
 import { createContext, useContext, useEffect } from 'react'
-import { BookContextProvider } from '../providers/BookContextProvider'
+import {
+	BookContextProvider,
+	type ReaderRouter,
+} from '../providers/BookContextProvider'
 import { I18nProvider } from '../providers/I18nProvider'
 import { LayoutProvider } from '../providers/LayoutProvider'
 import { RoutingProvider } from '../providers/RoutingProvider'
@@ -24,9 +27,17 @@ export interface ReaderRootProps {
 	 * doesn't follow the language menu. Defaults to `defaultLanguage`.
 	 */
 	locale?: string
-	location?: Partial<Location>
+	/**
+	 * The URL prefix the reader is mounted under.
+	 */
 	basePath?: string
-	linkComponent?: React.ElementType
+	/**
+	 * Hands the URL to an external router (e.g. Next or react-router):
+	 * the reader follows `router.location` and writes every URL change
+	 * through `router.navigate`. Without it, the reader uses
+	 * `window.history`.
+	 */
+	router?: ReaderRouter
 	/**
 	 * The deepest section level shown as a page, counted in path levels
 	 * (`'1'` → 1, `'1.2'` → 2) like `maxNavigationDepth` in `omuso`. Deeper
@@ -70,9 +81,8 @@ export default function Root({
 	book,
 	defaultLanguage,
 	locale,
-	location,
+	router,
 	basePath,
-	linkComponent,
 	maxPageDepth,
 	filter,
 	redirect,
@@ -94,13 +104,13 @@ export default function Root({
 				<BookContextProvider
 					defaultLanguage={language}
 					book={book}
-					location={location}
+					router={router}
 					basePath={basePath}
 					filter={filter}
 					redirect={redirect}
 					maxPageDepth={maxPageDepth}
 				>
-					<RoutingProvider linkComponent={linkComponent}>
+					<RoutingProvider linkComponent={router?.Link}>
 						<LayoutProvider>
 							<ThemeProvider>{children ?? <Layout />}</ThemeProvider>
 						</LayoutProvider>
