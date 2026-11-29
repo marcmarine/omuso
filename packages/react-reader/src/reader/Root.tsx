@@ -5,6 +5,7 @@ import { I18nProvider } from '../providers/I18nProvider'
 import { LayoutProvider } from '../providers/LayoutProvider'
 import { RoutingProvider } from '../providers/RoutingProvider'
 import { ThemeProvider } from '../providers/ThemeProvider'
+import type { ReaderRedirect } from '../utils/redirect'
 import Layout from './Layout'
 
 export interface ReaderRootProps {
@@ -44,6 +45,16 @@ export interface ReaderRootProps {
 	 */
 	filter?: SectionFilter
 	/**
+	 * Sends the reader elsewhere when it would open a section: called with
+	 * the section as requested, before the default rules. Return a target,
+	 * `null` for the next visible section, or `undefined` to let the default
+	 * rules apply: sections `filter` hides go to the next visible one, and
+	 * sections deeper than `maxPageDepth` to their page, at their anchor.
+	 * Redirects replace the history entry, and are reevaluated when the
+	 * location, `filter` or `redirect` change. Memoize it, like `filter`.
+	 */
+	redirect?: ReaderRedirect
+	/**
 	 * The pieces to render. Without them, the complete reader.
 	 */
 	children?: React.ReactNode
@@ -64,6 +75,7 @@ export default function Root({
 	linkComponent,
 	maxPageDepth,
 	filter,
+	redirect,
 	children,
 }: ReaderRootProps) {
 	const isNested = useContext(RootContext)
@@ -85,6 +97,7 @@ export default function Root({
 					location={location}
 					basePath={basePath}
 					filter={filter}
+					redirect={redirect}
 					maxPageDepth={maxPageDepth}
 				>
 					<RoutingProvider linkComponent={linkComponent}>
