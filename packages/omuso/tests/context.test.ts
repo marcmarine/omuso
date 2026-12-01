@@ -12,6 +12,7 @@ import {
 	getAllPaths,
 	getTotalMatches,
 } from '../src/context'
+import type { SectionResult } from '../src/context/types'
 import { isPathOmitted } from '../src/context/utils'
 import { parse } from '../src/index'
 
@@ -268,7 +269,9 @@ describe('context', () => {
 			const filter = mock((path: string) => path !== '1.1')
 
 			const { results } = ctx.search('content', 'en', { filter })
-			const child = results.find((r) => r.path === '1.1.1')
+			const child = results.find(
+				(r): r is SectionResult => r.type === 'section' && r.path === '1.1.1',
+			)
 
 			expect(results.map((r) => r.path)).not.toContain('1.1')
 			expect(filter).toHaveBeenCalledWith('1.1.1', true)
