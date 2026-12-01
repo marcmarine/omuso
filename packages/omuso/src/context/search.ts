@@ -9,29 +9,38 @@ import type {
 } from './types'
 import { isPathOmitted } from './utils'
 
-function countOccurrences(text: string, lowerQuery: string): number {
-	const lowerText = text.toLowerCase()
+// Matching with the `i` flag avoids lowercasing a copy of every text.
+function countOccurrences(text: string, pattern: RegExp): number {
 	let count = 0
-	let index = lowerText.indexOf(lowerQuery)
-	while (index !== -1) {
+	pattern.lastIndex = 0
+	let match = pattern.exec(text)
+	while (match !== null) {
 		count++
-		index = lowerText.indexOf(lowerQuery, index + 1)
+		// Step over a whole code point: with the `u` flag, an index inside an
+		// emoji snaps back to its start and matches it forever.
+		const codePoint = text.codePointAt(match.index) as number
+		pattern.lastIndex = match.index + (codePoint > 0xffff ? 2 : 1)
+		match = pattern.exec(text)
 	}
 	return count
 }
 
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function findMatchesInSection(
 	section: Section,
-	lowerQuery: string,
+	pattern: RegExp,
 	parent: SectionReference | null,
 ): SectionResult | null {
-	const titleMatchCount = countOccurrences(section.title, lowerQuery)
+	const titleMatchCount = countOccurrences(section.title, pattern)
 	const paragraphs: ParagraphResult[] = []
 	let totalMatchCount = titleMatchCount
 
 	for (const item of section.content) {
 		if (item.type === 'paragraph') {
-			const matchCount = countOccurrences(item.value, lowerQuery)
+			const matchCount = countOccurrences(item.value, pattern)
 			if (matchCount > 0) {
 				paragraphs.push({
 					path: item.path,
@@ -61,7 +70,7 @@ function findMatchesInSection(
 
 function findMatchesInContent(
 	content: Content,
-	lowerQuery: string,
+	pattern: RegExp,
 	omittedPaths: Array<string>,
 	filter: SectionFilter | undefined,
 	parent: SectionReference | null,
@@ -72,7 +81,7 @@ function findMatchesInContent(
 			// Paragraphs inside a section are counted by findMatchesInSection.
 			if (parent !== null) continue
 
-			const matchCount = countOccurrences(node.value, lowerQuery)
+			const matchCount = countOccurrences(node.value, pattern)
 			if (matchCount > 0) {
 				results.push({
 					path: node.path,
@@ -88,7 +97,7 @@ function findMatchesInContent(
 		const omitted = isPathOmitted(node.path, omittedPaths)
 		const included = filter ? filter(node.path, omitted) : !omitted
 		if (included) {
-			const sectionResult = findMatchesInSection(node, lowerQuery, parent)
+			const sectionResult = findMatchesInSection(node, pattern, parent)
 			if (sectionResult) results.push(sectionResult)
 		}
 
@@ -96,7 +105,7 @@ function findMatchesInContent(
 		// filter decides on each section independently.
 		findMatchesInContent(
 			node.content,
-			lowerQuery,
+			pattern,
 			omittedPaths,
 			filter,
 			{
@@ -130,15 +139,9 @@ export function buildSearchResponse(
 ): SearchResult[] {
 	if (!query.trim()) return []
 
+	const pattern = new RegExp(escapeRegExp(query), 'giu')
 	const results: SearchResult[] = []
-	findMatchesInContent(
-		content,
-		query.toLowerCase(),
-		omittedPaths,
-		filter,
-		null,
-		results,
-	)
+	findMatchesInContent(content, pattern, omittedPaths, filter, null, results)
 
 	return sortSearchResults(results)
 }
