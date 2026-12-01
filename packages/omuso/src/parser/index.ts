@@ -122,22 +122,19 @@ function splitFrontmatter(text: string): {
 	frontmatter: string
 	content: string
 } {
-	const startIndex = text.indexOf(FRONTMATTER_DELIMITER)
-	if (startIndex !== 0) {
+	if (!text.startsWith(FRONTMATTER_DELIMITER)) {
 		return { frontmatter: '', content: text }
 	}
 
 	const endIndex = text.indexOf(
 		FRONTMATTER_END_DELIMITER,
-		startIndex + FRONTMATTER_DELIMITER.length,
+		FRONTMATTER_DELIMITER.length,
 	)
 	if (endIndex === -1) {
 		return { frontmatter: '', content: text }
 	}
 
-	const frontmatter = text
-		.slice(startIndex + FRONTMATTER_DELIMITER.length, endIndex)
-		.trim()
+	const frontmatter = text.slice(FRONTMATTER_DELIMITER.length, endIndex).trim()
 
 	const content = text
 		.slice(endIndex + FRONTMATTER_END_DELIMITER.length)
@@ -150,7 +147,7 @@ const FRONTMATTER_NULL_VALUES = new Set(['', 'null', '~'])
 
 function parseFrontmatterMetadata(frontmatter: string): Record<string, string> {
 	const metadata: Record<string, string> = {}
-	const lines = frontmatter.split(/\r?\n/)
+	const lines = frontmatter.split('\n')
 
 	for (const line of lines) {
 		const separatorIndex = line.indexOf(':')
