@@ -514,6 +514,33 @@ describe('context', () => {
 
 			expect(total).toBeGreaterThan(0)
 		})
+
+		describe('match counting', () => {
+			const countMatches = (text: string, query: string) =>
+				getTotalMatches(buildSearchResponse(parse(text).content, query))
+
+			test('counts queries made of emoji without looping forever', () => {
+				expect(countMatches('😀😀 and 😀', '😀')).toBe(3)
+			})
+
+			test('treats regex special characters literally', () => {
+				expect(countMatches('a.b axb', 'a.b')).toBe(1)
+				expect(countMatches('[x] x', '[x]')).toBe(1)
+				expect(countMatches('q? q', 'q?')).toBe(1)
+				expect(countMatches('a|b a b', 'a|b')).toBe(1)
+				expect(countMatches('cost $5 or 5', '$5')).toBe(1)
+			})
+
+			test('ignores case, including accented and non-Latin letters', () => {
+				expect(countMatches('El niño y la NIÑA', 'NIÑO')).toBe(1)
+				expect(countMatches('ÀÉÎ àéî', 'àéî')).toBe(2)
+				expect(countMatches('İstanbul', 'İstanbul')).toBe(1)
+			})
+
+			test('counts overlapping matches', () => {
+				expect(countMatches('aaaa', 'aa')).toBe(3)
+			})
+		})
 	})
 
 	describe('session', () => {
