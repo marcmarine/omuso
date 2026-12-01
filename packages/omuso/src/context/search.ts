@@ -9,9 +9,8 @@ import type {
 } from './types'
 import { isPathOmitted } from './utils'
 
-function countOccurrences(text: string, query: string): number {
+function countOccurrences(text: string, lowerQuery: string): number {
 	const lowerText = text.toLowerCase()
-	const lowerQuery = query.toLowerCase()
 	let count = 0
 	let index = lowerText.indexOf(lowerQuery)
 	while (index !== -1) {
@@ -23,16 +22,16 @@ function countOccurrences(text: string, query: string): number {
 
 function findMatchesInSection(
 	section: Section,
-	query: string,
+	lowerQuery: string,
 	parent: SectionReference | null,
 ): SectionResult | null {
-	const titleMatchCount = countOccurrences(section.title, query)
+	const titleMatchCount = countOccurrences(section.title, lowerQuery)
 	const paragraphs: ParagraphResult[] = []
 	let totalMatchCount = titleMatchCount
 
 	for (const item of section.content) {
 		if (item.type === 'paragraph') {
-			const matchCount = countOccurrences(item.value, query)
+			const matchCount = countOccurrences(item.value, lowerQuery)
 			if (matchCount > 0) {
 				paragraphs.push({
 					path: item.path,
@@ -62,19 +61,18 @@ function findMatchesInSection(
 
 function findMatchesInContent(
 	content: Content,
-	query: string,
+	lowerQuery: string,
 	omittedPaths: Array<string>,
 	filter: SectionFilter | undefined,
-	parent: SectionReference | null = null,
-): SearchResult[] {
-	const results: SearchResult[] = []
-
+	parent: SectionReference | null,
+	results: SearchResult[],
+): void {
 	for (const node of content) {
 		if (node.type === 'paragraph') {
 			// Paragraphs inside a section are counted by findMatchesInSection.
 			if (parent !== null) continue
 
-			const matchCount = countOccurrences(node.value, query)
+			const matchCount = countOccurrences(node.value, lowerQuery)
 			if (matchCount > 0) {
 				results.push({
 					path: node.path,
@@ -87,38 +85,33 @@ function findMatchesInContent(
 			continue
 		}
 
-		if (node.type === 'section') {
-			const omitted = isPathOmitted(node.path, omittedPaths)
-			const included = filter ? filter(node.path, omitted) : !omitted
-			if (included) {
-				const sectionResult = findMatchesInSection(node, query, parent)
-				if (sectionResult) results.push(sectionResult)
-			}
-
-			// Children are visited even when this section is excluded: the
-			// filter decides on each section independently.
-			const childResults = findMatchesInContent(
-				node.content,
-				query,
-				omittedPaths,
-				filter,
-				{
-					path: node.path,
-					title: node.title,
-					depth: node.depth,
-					slug: node.slug,
-				},
-			)
-
-			results.push(...childResults)
+		const omitted = isPathOmitted(node.path, omittedPaths)
+		const included = filter ? filter(node.path, omitted) : !omitted
+		if (included) {
+			const sectionResult = findMatchesInSection(node, lowerQuery, parent)
+			if (sectionResult) results.push(sectionResult)
 		}
-	}
 
-	return results
+		// Children are visited even when this section is excluded: the
+		// filter decides on each section independently.
+		findMatchesInContent(
+			node.content,
+			lowerQuery,
+			omittedPaths,
+			filter,
+			{
+				path: node.path,
+				title: node.title,
+				depth: node.depth,
+				slug: node.slug,
+			},
+			results,
+		)
+	}
 }
 
 function sortSearchResults(results: SearchResult[]): SearchResult[] {
-	return [...results].sort((a, b) => {
+	return results.sort((a, b) => {
 		const aTitle = a.type === 'section' ? a.titleMatchCount : 0
 		const bTitle = b.type === 'section' ? b.titleMatchCount : 0
 		if (aTitle !== bTitle) return bTitle - aTitle
@@ -137,10 +130,17 @@ export function buildSearchResponse(
 ): SearchResult[] {
 	if (!query.trim()) return []
 
-	const rawResults = findMatchesInContent(content, query, omittedPaths, filter)
-	const sortedResults = sortSearchResults(rawResults)
+	const results: SearchResult[] = []
+	findMatchesInContent(
+		content,
+		query.toLowerCase(),
+		omittedPaths,
+		filter,
+		null,
+		results,
+	)
 
-	return sortedResults
+	return sortSearchResults(results)
 }
 
 export function buildSearchState(

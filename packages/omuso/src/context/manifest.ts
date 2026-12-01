@@ -6,8 +6,8 @@ import {
 	buildSlugs,
 	buildTableOfContents,
 	getAllPaths,
-	type Manifest,
-} from '.'
+} from './navigation'
+import type { Manifest } from './types'
 
 export const buildManifest = (
 	data: Root,
@@ -27,12 +27,12 @@ export const buildManifest = (
 	}
 
 	const metadata = {
-		title: data?.title ?? '',
-		author: data?.author ?? '',
-		language: data?.language ?? '',
-		translator: data?.translator ?? '',
-		date: data?.date ?? '',
-		extra: data?.extra ?? {},
+		title: data.title ?? '',
+		author: data.author ?? '',
+		language: data.language ?? '',
+		translator: data.translator ?? '',
+		date: data.date ?? '',
+		extra: data.extra ?? {},
 	}
 
 	return {

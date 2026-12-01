@@ -27,25 +27,25 @@ export function getAllPaths(content: Root['content']): string[] {
 }
 
 function collectSectionBreadcrumbs(
-	node: Section,
-	ancestorTitles: Array<SectionReference>,
+	content: Content,
+	ancestors: Array<SectionReference>,
 	breadcrumbIndex: Record<string, Array<SectionReference>>,
 ): void {
-	if (node.type !== 'section') return
+	for (const node of content) {
+		if (node.type !== 'section') continue
 
-	const breadcrumbTrail: Array<SectionReference> = [
-		...ancestorTitles,
-		{ title: node.title, path: node.path, depth: node.depth, slug: node.slug },
-	]
+		const breadcrumbTrail: Array<SectionReference> = [
+			...ancestors,
+			{
+				title: node.title,
+				path: node.path,
+				depth: node.depth,
+				slug: node.slug,
+			},
+		]
 
-	breadcrumbIndex[node.path] = breadcrumbTrail
-
-	for (const child of node.content ?? []) {
-		collectSectionBreadcrumbs(
-			child as Section,
-			breadcrumbTrail,
-			breadcrumbIndex,
-		)
+		breadcrumbIndex[node.path] = breadcrumbTrail
+		collectSectionBreadcrumbs(node.content, breadcrumbTrail, breadcrumbIndex)
 	}
 }
 
@@ -53,11 +53,7 @@ export function buildBreadcrumbIndex(
 	rootContent: Content,
 ): Record<string, SectionReference[]> {
 	const index: Record<string, SectionReference[]> = {}
-
-	for (const node of rootContent) {
-		collectSectionBreadcrumbs(node as Section, [], index)
-	}
-
+	collectSectionBreadcrumbs(rootContent, [], index)
 	return index
 }
 

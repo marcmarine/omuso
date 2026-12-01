@@ -1,18 +1,18 @@
-import type { Content, Section } from '../parser/types'
-import {
-	buildSearchState,
-	findSection,
-	type Manifest,
-	type SectionFilter,
-	type SectionReference,
-	type Session,
-} from '.'
+import type { Content } from '../parser/types'
+import { findSection } from './navigation'
+import { buildSearchState } from './search'
+import type {
+	Manifest,
+	SectionFilter,
+	SectionReference,
+	Session,
+} from './types'
 import { clampPathToDepth, isPathOmitted } from './utils'
 
 export const generateReadingSession = (
 	content: Content,
 	manifest: Manifest,
-	initialPath: string | null,
+	currentPath: string | null,
 	query: string,
 	language: string,
 	maxNavigationDepth?: number,
@@ -20,11 +20,8 @@ export const generateReadingSession = (
 	filter?: SectionFilter,
 ): Session => {
 	const { breadcrumbIndex, paths, pathIndex, references } = manifest
-	const currentPath = initialPath
 
-	const currentSection = (
-		currentPath ? findSection(content, currentPath) : null
-	) as Section
+	const currentSection = currentPath ? findSection(content, currentPath) : null
 
 	const breadcrumbs: SectionReference[] =
 		(currentPath ? breadcrumbIndex[currentPath] : undefined) ?? []
