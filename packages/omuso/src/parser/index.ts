@@ -229,10 +229,8 @@ function parseInlineMarks(text: string): {
 	let activeRule: InlineMarkRule | null = null
 
 	for (let i = 0; i < text.length; i++) {
-		const remainingText = text.slice(i)
-
 		if (activeRule) {
-			if (remainingText.startsWith(activeRule.delimiter)) {
+			if (text.startsWith(activeRule.delimiter, i)) {
 				const startPosition = processedValue.length
 				processedValue += buffer
 				const endPosition = processedValue.length
@@ -255,7 +253,7 @@ function parseInlineMarks(text: string): {
 		}
 
 		const matchingRule = INLINE_MARK_RULES.find((rule) =>
-			remainingText.startsWith(rule.delimiter),
+			text.startsWith(rule.delimiter, i),
 		)
 
 		if (matchingRule) {
