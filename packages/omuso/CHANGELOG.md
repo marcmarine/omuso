@@ -1,37 +1,20 @@
-# [1.5.0](https://github.com/marcmarine/omuso/compare/v1.4.0...v1.5.0) (2026-08-04)
+# Changelog
 
-
-### Bug Fixes
-
-* Implement proper Markdown paragraph splitting ([6a76972](https://github.com/marcmarine/omuso/commit/6a7697292c9a91aff4da15edf7a790622c6621c3))
+## [1.10.0](https://github.com/marcmarine/omuso/compare/omuso-v1.9.0...omuso-v1.10.0) (2026-12-01)
 
 
 ### Features
 
-* Add BookContext and BookContextConfig types ([65ccf44](https://github.com/marcmarine/omuso/commit/65ccf446e882734bdd8ae6488351fd6aab93aaca))
-* Support omitting specific paths from context ([549ecf6](https://github.com/marcmarine/omuso/commit/549ecf6f274d0f841ce9903f465d8c8b935d7950))
-
-# [1.4.0](https://github.com/marcmarine/omuso/compare/v1.3.0...v1.4.0) (2026-01-24)
+* Add firstSection to BookContext ([545181b](https://github.com/marcmarine/omuso/commit/545181bbef8ede76e111258a19b2624c97ee41a4))
 
 
-### Bug Fixes
+### Performance Improvements
 
-* Rename Element to ContentElement ([7925818](https://github.com/marcmarine/omuso/commit/7925818609c6fb0269f0603c375078ff655eac09))
-
-
-### Features
-
-* Add context module for document parsing and navigation ([af3d1a9](https://github.com/marcmarine/omuso/commit/af3d1a9d7b020bbb08aa22e30b6677a0ea968204))
-* Export createContext from context index file ([0d7fe48](https://github.com/marcmarine/omuso/commit/0d7fe483b8b9d5f0215c2cb338a04304a49ca854))
-
-# [1.3.0](https://github.com/marcmarine/omuso/compare/v1.2.1...v1.3.0) (2026-01-19)
-
-
-### Features
-
-* Add slugs for sections and paragraphs ([35fc125](https://github.com/marcmarine/omuso/commit/35fc1253cf6601ebd22d8e6629f577bd6e1a0234))
-* Add type declarations for Node projects ([aab472e](https://github.com/marcmarine/omuso/commit/aab472e18c5e7913ed4798b5234e626fbecc52bd))
-* Update slugify to handle numbers in section names ([4b3298f](https://github.com/marcmarine/omuso/commit/4b3298fd8db5f81ed7231cacf8c843d6a0caaed5))
+* Avoid per-char slicing in inline marks ([d8e114f](https://github.com/marcmarine/omuso/commit/d8e114f551e2af28f832992831206199d6fd415b))
+* Copy inline mark text in chunks ([deb9a3f](https://github.com/marcmarine/omuso/commit/deb9a3febd61f1b24993d5538c657dddd6c6195f))
+* Count search matches with a case-insensitive regex ([62f4835](https://github.com/marcmarine/omuso/commit/62f4835d95f53a6b778f4096af91c750f1ae186f))
+* Skip redundant search counts and prune section lookup ([b5d1aaf](https://github.com/marcmarine/omuso/commit/b5d1aaf511dfd5ef924ef30687aa80feb08ac3e1))
+* Track section counts per parent ([b31d6ab](https://github.com/marcmarine/omuso/commit/b31d6ab761dab37a3b4efdb979c202f6a0a20952))
 
 ## [1.9.0](https://github.com/marcmarine/omuso/compare/omuso-v1.8.0...omuso-v1.9.0) (2026-11-20)
 
@@ -100,6 +83,41 @@
 * Filter nested search results to avoid duplicate matches ([b706838](https://github.com/marcmarine/omuso/commit/b706838eee2872ea5332993b4da927e5eb083ea1))
 * Simplify search results in reading session ([744bb3b](https://github.com/marcmarine/omuso/commit/744bb3b7df2d7e0e2534827a5d7b837089b1c77d))
 
+## [1.5.0](https://github.com/marcmarine/omuso/compare/v1.4.0...v1.5.0) (2026-08-04)
+
+
+### Bug Fixes
+
+* Implement proper Markdown paragraph splitting ([6a76972](https://github.com/marcmarine/omuso/commit/6a7697292c9a91aff4da15edf7a790622c6621c3))
+
+
+### Features
+
+* Add BookContext and BookContextConfig types ([65ccf44](https://github.com/marcmarine/omuso/commit/65ccf446e882734bdd8ae6488351fd6aab93aaca))
+* Support omitting specific paths from context ([549ecf6](https://github.com/marcmarine/omuso/commit/549ecf6f274d0f841ce9903f465d8c8b935d7950))
+
+## [1.4.0](https://github.com/marcmarine/omuso/compare/v1.3.0...v1.4.0) (2026-01-24)
+
+
+### Bug Fixes
+
+* Rename Element to ContentElement ([7925818](https://github.com/marcmarine/omuso/commit/7925818609c6fb0269f0603c375078ff655eac09))
+
+
+### Features
+
+* Add context module for document parsing and navigation ([af3d1a9](https://github.com/marcmarine/omuso/commit/af3d1a9d7b020bbb08aa22e30b6677a0ea968204))
+* Export createContext from context index file ([0d7fe48](https://github.com/marcmarine/omuso/commit/0d7fe483b8b9d5f0215c2cb338a04304a49ca854))
+
+## [1.3.0](https://github.com/marcmarine/omuso/compare/v1.2.1...v1.3.0) (2026-01-19)
+
+
+### Features
+
+* Add slugs for sections and paragraphs ([35fc125](https://github.com/marcmarine/omuso/commit/35fc1253cf6601ebd22d8e6629f577bd6e1a0234))
+* Add type declarations for Node projects ([aab472e](https://github.com/marcmarine/omuso/commit/aab472e18c5e7913ed4798b5234e626fbecc52bd))
+* Update slugify to handle numbers in section names ([4b3298f](https://github.com/marcmarine/omuso/commit/4b3298fd8db5f81ed7231cacf8c843d6a0caaed5))
+
 ## [1.2.1](https://github.com/marcmarine/omuso/compare/v1.2.0...v1.2.1) (2025-12-17)
 
 
@@ -107,7 +125,7 @@
 
 * Add CommonJS and type definitions to package exports ([3a191f6](https://github.com/marcmarine/omuso/commit/3a191f670cea7635a3abac5cc458d055c57848e9))
 
-# [1.2.0](https://github.com/marcmarine/omuso/compare/v1.1.0...v1.2.0) (2025-12-17)
+## [1.2.0](https://github.com/marcmarine/omuso/compare/v1.1.0...v1.2.0) (2025-12-17)
 
 
 ### Bug Fixes
@@ -120,7 +138,7 @@
 
 * Add Content type for content array in ParentNode ([baaeab0](https://github.com/marcmarine/omuso/commit/baaeab0f88a5cd9aad2e8c6f0360e000089d1552))
 
-# [1.1.0](https://github.com/marcmarine/omuso/compare/v1.0.2...v1.1.0) (2025-10-18)
+## [1.1.0](https://github.com/marcmarine/omuso/compare/v1.0.2...v1.1.0) (2025-10-18)
 
 
 ### Bug Fixes

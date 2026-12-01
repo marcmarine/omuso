@@ -1,87 +1,56 @@
 import { slugify } from '../common/utils'
-import type { Paragraph, Root, Section, SlugStyle } from './types'
-
-export type SectionBuilder = ReturnType<typeof createSectionBuilder>
+import type { InlineMark, Paragraph, Root, Section, SlugStyle } from './types'
 
 export function createSectionBuilder(
 	root: Root,
 	slugStyle: SlugStyle = 'kebab',
 ) {
 	const sections: Section[] = []
+	const sectionCounts = new Map<Section | Root, number>()
 
-	function getCurrentParent(): Section | Root {
-		return sections.at(-1) ?? root
-	}
-
-	function pushSection(section: Section): void {
-		while (
-			sections.length > 0 &&
-			(sections.at(-1) as Section).depth >= section.depth
-		) {
+	function pushSection(title: string, depth: number): void {
+		let parent = sections.at(-1)
+		while (parent && parent.depth >= depth) {
 			sections.pop()
+			parent = sections.at(-1)
 		}
 
-		const parent = getCurrentParent()
-		const index = countSectionsIn(parent)
-		const { type, title, ...rest } = section
-		const locatedSection: Section = {
-			type,
+		const container = parent ?? root
+		const index = sectionCounts.get(container) ?? 0
+		sectionCounts.set(container, index + 1)
+		const num = index + 1
+		const section: Section = {
+			type: 'section',
 			title,
+			// Untitled sections fall back to their position, like paragraphs.
 			...(slugStyle !== 'none' && {
-				slug: buildSlug(parent, title, index, slugStyle),
+				slug: title
+					? `${parent?.slug ?? ''}/${slugify(title, slugStyle)}`
+					: `${parent?.slug ?? ''}#${num}`,
 			}),
-			...rest,
-			path: buildPath(parent, index, '.'),
+			path: parent ? `${parent.path}.${num}` : `${num}`,
+			depth,
+			content: [],
 		}
 
-		parent.content.push(locatedSection)
-		sections.push(locatedSection)
+		container.content.push(section)
+		sections.push(section)
 	}
 
-	function addContent(paragraph: Paragraph): void {
-		const parent = getCurrentParent()
-		const index = parent.content.length
-		const { type, ...rest } = paragraph
-		const locatedParagraph: Paragraph = {
-			type,
-			...(slugStyle !== 'none' && { slug: buildSlug(parent, null, index) }),
-			...rest,
-			path: buildPath(parent, index, '_'),
+	function addContent(value: string, marks: InlineMark[]): void {
+		const parent = sections.at(-1)
+		const container = parent ?? root
+		const num = container.content.length + 1
+		const paragraph: Paragraph = {
+			type: 'paragraph',
+			...(slugStyle !== 'none' && { slug: `${parent?.slug ?? ''}#${num}` }),
+			path: `${parent?.path ?? ''}_${num}`,
+			value,
+			marks,
 		}
 
-		parent.content.push(locatedParagraph)
+		container.content.push(paragraph)
 	}
 
 	return { pushSection, addContent }
-}
-
-function countSectionsIn(parent: Section | Root): number {
-	let count = 0
-	for (const item of parent.content) {
-		if (item.type === 'section') count++
-	}
-	return count
-}
-
-function buildPath(
-	parent: Section | Root,
-	index: number,
-	separator: string,
-): string {
-	const num = index + 1
-	return parent.type === 'root'
-		? separator === '.'
-			? `${num}`
-			: `${separator}${num}`
-		: `${parent.path}${separator}${num}`
-}
-
-function buildSlug(
-	parent: Section | Root,
-	title: string | null,
-	index: number,
-	slugStyle?: Exclude<SlugStyle, 'none'>,
-): string {
-	const suffix = title ? `/${slugify(title, slugStyle)}` : `#${index + 1}`
-	return parent.type === 'root' ? suffix : `${parent.slug}${suffix}`
 }

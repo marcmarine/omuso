@@ -1,17 +1,15 @@
 import { describe, expect, mock, test } from 'bun:test'
 import {
-	buildBreadcrumbIndex,
 	buildManifest,
 	buildSearchResponse,
-	buildSlugs,
 	buildTableOfContents,
 	context,
 	createContext,
 	findSection,
 	generateReadingSession,
-	getAllPaths,
 	getTotalMatches,
 } from '../src/context'
+import type { SectionResult } from '../src/context/types'
 import { isPathOmitted } from '../src/context/utils'
 import { parse } from '../src/index'
 
@@ -268,7 +266,9 @@ describe('context', () => {
 			const filter = mock((path: string) => path !== '1.1')
 
 			const { results } = ctx.search('content', 'en', { filter })
-			const child = results.find((r) => r.path === '1.1.1')
+			const child = results.find(
+				(r): r is SectionResult => r.type === 'section' && r.path === '1.1.1',
+			)
 
 			expect(results.map((r) => r.path)).not.toContain('1.1')
 			expect(filter).toHaveBeenCalledWith('1.1.1', true)
@@ -385,19 +385,19 @@ describe('context', () => {
 			expect(section?.title).toBe('Section 1.1.1')
 		})
 
-		test('getAllPaths returns section paths in traversal order', async () => {
+		test('manifest paths follow traversal order', async () => {
 			const markdown = await Bun.file('./tests/fixtures/nested.md').text()
 			const root = parse(markdown)
 
-			const paths = getAllPaths(root.content)
+			const { paths } = buildManifest(root)
 			expect(paths).toEqual(['1', '1.1', '1.1.1', '1.2', '2'])
 		})
 
-		test('buildBreadcrumbIndex builds breadcrumb trails', async () => {
+		test('manifest builds breadcrumb trails', async () => {
 			const markdown = await Bun.file('./tests/fixtures/nested.md').text()
 			const root = parse(markdown)
 
-			const index = buildBreadcrumbIndex(root.content)
+			const index = buildManifest(root).breadcrumbIndex
 
 			expect(index['1']).toBeDefined()
 			expect(index['1']?.map((b) => b.title)).toEqual(['Chapter 1'])
@@ -416,12 +416,11 @@ describe('context', () => {
 			])
 		})
 
-		test('buildSlugs returns slug per path based on breadcrumb titles', async () => {
+		test('manifest slugs follow breadcrumb titles', async () => {
 			const markdown = await Bun.file('./tests/fixtures/nested.md').text()
 			const root = parse(markdown)
 
-			const breadcrumbIndex = buildBreadcrumbIndex(root.content)
-			const slugs = buildSlugs(breadcrumbIndex)
+			const { slugs } = buildManifest(root)
 
 			expect(slugs['1']).toBe('/chapter-1')
 			expect(slugs['1.1']).toBe('/chapter-1/section-1-1')
@@ -514,6 +513,33 @@ describe('context', () => {
 			const total = getTotalMatches(results)
 
 			expect(total).toBeGreaterThan(0)
+		})
+
+		describe('match counting', () => {
+			const countMatches = (text: string, query: string) =>
+				getTotalMatches(buildSearchResponse(parse(text).content, query))
+
+			test('counts queries made of emoji without looping forever', () => {
+				expect(countMatches('😀😀 and 😀', '😀')).toBe(3)
+			})
+
+			test('treats regex special characters literally', () => {
+				expect(countMatches('a.b axb', 'a.b')).toBe(1)
+				expect(countMatches('[x] x', '[x]')).toBe(1)
+				expect(countMatches('q? q', 'q?')).toBe(1)
+				expect(countMatches('a|b a b', 'a|b')).toBe(1)
+				expect(countMatches('cost $5 or 5', '$5')).toBe(1)
+			})
+
+			test('ignores case, including accented and non-Latin letters', () => {
+				expect(countMatches('El niño y la NIÑA', 'NIÑO')).toBe(1)
+				expect(countMatches('ÀÉÎ àéî', 'àéî')).toBe(2)
+				expect(countMatches('İstanbul', 'İstanbul')).toBe(1)
+			})
+
+			test('counts overlapping matches', () => {
+				expect(countMatches('aaaa', 'aa')).toBe(3)
+			})
 		})
 	})
 

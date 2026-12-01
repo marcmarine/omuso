@@ -9,30 +9,38 @@ import type {
 } from './types'
 import { isPathOmitted } from './utils'
 
-function countOccurrences(text: string, query: string): number {
-	const lowerText = text.toLowerCase()
-	const lowerQuery = query.toLowerCase()
+// Matching with the `i` flag avoids lowercasing a copy of every text.
+function countOccurrences(text: string, pattern: RegExp): number {
 	let count = 0
-	let index = lowerText.indexOf(lowerQuery)
-	while (index !== -1) {
+	pattern.lastIndex = 0
+	let match = pattern.exec(text)
+	while (match !== null) {
 		count++
-		index = lowerText.indexOf(lowerQuery, index + 1)
+		// Step over a whole code point: with the `u` flag, an index inside an
+		// emoji snaps back to its start and matches it forever.
+		const codePoint = text.codePointAt(match.index) as number
+		pattern.lastIndex = match.index + (codePoint > 0xffff ? 2 : 1)
+		match = pattern.exec(text)
 	}
 	return count
 }
 
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function findMatchesInSection(
 	section: Section,
-	query: string,
+	pattern: RegExp,
 	parent: SectionReference | null,
 ): SectionResult | null {
-	const titleMatchCount = countOccurrences(section.title, query)
+	const titleMatchCount = countOccurrences(section.title, pattern)
 	const paragraphs: ParagraphResult[] = []
 	let totalMatchCount = titleMatchCount
 
 	for (const item of section.content) {
 		if (item.type === 'paragraph') {
-			const matchCount = countOccurrences(item.value, query)
+			const matchCount = countOccurrences(item.value, pattern)
 			if (matchCount > 0) {
 				paragraphs.push({
 					path: item.path,
@@ -62,17 +70,19 @@ function findMatchesInSection(
 
 function findMatchesInContent(
 	content: Content,
-	query: string,
+	pattern: RegExp,
 	omittedPaths: Array<string>,
 	filter: SectionFilter | undefined,
-	parent: SectionReference | null = null,
-): SearchResult[] {
-	const results: SearchResult[] = []
-
+	parent: SectionReference | null,
+	results: SearchResult[],
+): void {
 	for (const node of content) {
 		if (node.type === 'paragraph') {
-			const matchCount = countOccurrences(node.value, query)
-			if (matchCount > 0 && parent === null) {
+			// Paragraphs inside a section are counted by findMatchesInSection.
+			if (parent !== null) continue
+
+			const matchCount = countOccurrences(node.value, pattern)
+			if (matchCount > 0) {
 				results.push({
 					path: node.path,
 					type: 'paragraph',
@@ -84,38 +94,33 @@ function findMatchesInContent(
 			continue
 		}
 
-		if (node.type === 'section') {
-			const omitted = isPathOmitted(node.path, omittedPaths)
-			const included = filter ? filter(node.path, omitted) : !omitted
-			if (included) {
-				const sectionResult = findMatchesInSection(node, query, parent)
-				if (sectionResult) results.push(sectionResult)
-			}
-
-			// Children are visited even when this section is excluded: the
-			// filter decides on each section independently.
-			const childResults = findMatchesInContent(
-				node.content,
-				query,
-				omittedPaths,
-				filter,
-				{
-					path: node.path,
-					title: node.title,
-					depth: node.depth,
-					slug: node.slug,
-				},
-			)
-
-			results.push(...childResults)
+		const omitted = isPathOmitted(node.path, omittedPaths)
+		const included = filter ? filter(node.path, omitted) : !omitted
+		if (included) {
+			const sectionResult = findMatchesInSection(node, pattern, parent)
+			if (sectionResult) results.push(sectionResult)
 		}
-	}
 
-	return results
+		// Children are visited even when this section is excluded: the
+		// filter decides on each section independently.
+		findMatchesInContent(
+			node.content,
+			pattern,
+			omittedPaths,
+			filter,
+			{
+				path: node.path,
+				title: node.title,
+				depth: node.depth,
+				slug: node.slug,
+			},
+			results,
+		)
+	}
 }
 
 function sortSearchResults(results: SearchResult[]): SearchResult[] {
-	return [...results].sort((a, b) => {
+	return results.sort((a, b) => {
 		const aTitle = a.type === 'section' ? a.titleMatchCount : 0
 		const bTitle = b.type === 'section' ? b.titleMatchCount : 0
 		if (aTitle !== bTitle) return bTitle - aTitle
@@ -134,10 +139,11 @@ export function buildSearchResponse(
 ): SearchResult[] {
 	if (!query.trim()) return []
 
-	const rawResults = findMatchesInContent(content, query, omittedPaths, filter)
-	const sortedResults = sortSearchResults(rawResults)
+	const pattern = new RegExp(escapeRegExp(query), 'giu')
+	const results: SearchResult[] = []
+	findMatchesInContent(content, pattern, omittedPaths, filter, null, results)
 
-	return sortedResults
+	return sortSearchResults(results)
 }
 
 export function buildSearchState(

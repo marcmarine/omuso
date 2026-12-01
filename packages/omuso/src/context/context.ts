@@ -1,18 +1,17 @@
 import { parse } from '../parser'
 import type { Root } from '../parser/types'
-import {
-	type BookContext,
-	type BookContextConfig,
-	buildManifest,
-	buildSearchState,
-	findFirstSection,
-	generateReadingSession,
-	type Manifest,
-	type SearchOptions,
-	type SearchState,
-	type SectionReference,
-	type SessionOptions,
-} from '.'
+import { buildManifest } from './manifest'
+import { buildSearchState } from './search'
+import { findFirstSection, generateReadingSession } from './session'
+import type {
+	BookContext,
+	BookContextConfig,
+	Manifest,
+	SearchOptions,
+	SearchState,
+	SectionReference,
+	SessionOptions,
+} from './types'
 
 /**
  * Creates an isolated book context from `config`. State lives in a closure,
@@ -36,8 +35,8 @@ export const createContext = (config?: BookContextConfig): BookContext => {
 		const slugStyle = config.slugStyle ?? 'kebab'
 		state.languages = Object.keys(markdowns)
 		state.maxNavigationDepth =
-			config?.maxNavigationDepth ?? state.maxNavigationDepth
-		state.omittedPaths = config?.omitPaths ?? state.omittedPaths
+			config.maxNavigationDepth ?? state.maxNavigationDepth
+		state.omittedPaths = config.omitPaths ?? state.omittedPaths
 		state.roots = {}
 		state.manifests = {}
 

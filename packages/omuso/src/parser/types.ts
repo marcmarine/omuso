@@ -66,6 +66,10 @@ export interface Paragraph extends Location, BaseElement {
 	marks: InlineMark[]
 }
 
+/**
+ * @deprecated No longer used by the parser. It will be removed in the next
+ * major version.
+ */
 export interface InlineMarkRule {
 	type: InlineMarkType
 	delimiter: string
