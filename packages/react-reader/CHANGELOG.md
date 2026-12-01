@@ -33,6 +33,39 @@
 
 * Remove contentComponent and old reader aliases ([1d544fe](https://github.com/marcmarine/omuso/commit/1d544fe3d8ad4922c743a7667f5571a07b65d260))
 
+## [0.6.0](https://github.com/marcmarine/omuso/compare/react-reader-v0.5.0...react-reader-v0.6.0) (2026-12-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* Remove contentComponent and old reader aliases
+
+### Features
+
+* Add filter prop to Root ([91c64ba](https://github.com/marcmarine/omuso/commit/91c64ba06ca5e8be089b91674c4091cc522114bd))
+* Add router prop to Root ([d29aa89](https://github.com/marcmarine/omuso/commit/d29aa89ce72a7c83c5ab43fb81ba66e9a15e5cfd))
+* Add useSection and useSiblings hooks ([922883a](https://github.com/marcmarine/omuso/commit/922883a4470e5985d474961fe698dff7e6ab1589))
+* Export pieces as named modules ([17282dc](https://github.com/marcmarine/omuso/commit/17282dcbc93ee1de9671708ec9d5017f8c288abc))
+* Hide filtered sections from page content ([0f30373](https://github.com/marcmarine/omuso/commit/0f30373ad0108a6e10675c98fb6b8272b4b774ab))
+* Link table of contents entries to anchors ([435ee87](https://github.com/marcmarine/omuso/commit/435ee87a43f6dc62086cf5ff1c34adae39d23107))
+* Navigate to section targets ([bd47cc6](https://github.com/marcmarine/omuso/commit/bd47cc6d5167bef7f00d47c0201c7acdba4c23e2))
+* Open deep sections at ancestor anchor ([21f582a](https://github.com/marcmarine/omuso/commit/21f582a8f968feadf4e22fc00d969e655e95279b))
+* Redirect hidden and deep sections ([c95cd05](https://github.com/marcmarine/omuso/commit/c95cd05a54cf1713b07ebbe3e976b856cbe9a69e))
+* Support anchors in reader routes ([b3bcf6f](https://github.com/marcmarine/omuso/commit/b3bcf6fd063d533818ef580022b67d67c88d65d4))
+
+
+### Bug Fixes
+
+* Build reader with production JSX runtime ([c7e1d59](https://github.com/marcmarine/omuso/commit/c7e1d5967a991e5d2b67ad937556520206906512))
+* Match server-rendered markup on hydration ([fda67bd](https://github.com/marcmarine/omuso/commit/fda67bd8a0bf6f31f06698f7cea4ca8271fc6efa))
+* Nest reader styles in components layer ([8cd01cc](https://github.com/marcmarine/omuso/commit/8cd01cc22354f9b0b9934722d8cf660ffd2ae43f))
+* Start reading at first visible section ([ef84ec1](https://github.com/marcmarine/omuso/commit/ef84ec1f30d4cdaaf5730f62ece374bd8490ad86))
+
+
+### Code Refactoring
+
+* Remove contentComponent and old reader aliases ([1d544fe](https://github.com/marcmarine/omuso/commit/1d544fe3d8ad4922c743a7667f5571a07b65d260))
+
 ## [0.5.0](https://github.com/marcmarine/omuso/compare/react-reader-v0.4.2...react-reader-v0.5.0) (2026-11-21)
 
 
