@@ -8,6 +8,7 @@ export function createSectionBuilder(
 	slugStyle: SlugStyle = 'kebab',
 ) {
 	const sections: Section[] = []
+	const sectionCounts = new Map<Section | Root, number>()
 
 	function getCurrentParent(): Section | Root {
 		return sections.at(-1) ?? root
@@ -22,7 +23,8 @@ export function createSectionBuilder(
 		}
 
 		const parent = getCurrentParent()
-		const index = countSectionsIn(parent)
+		const index = sectionCounts.get(parent) ?? 0
+		sectionCounts.set(parent, index + 1)
 		const { type, title, ...rest } = section
 		const locatedSection: Section = {
 			type,
@@ -53,14 +55,6 @@ export function createSectionBuilder(
 	}
 
 	return { pushSection, addContent }
-}
-
-function countSectionsIn(parent: Section | Root): number {
-	let count = 0
-	for (const item of parent.content) {
-		if (item.type === 'section') count++
-	}
-	return count
 }
 
 function buildPath(
