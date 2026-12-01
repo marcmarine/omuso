@@ -2,15 +2,13 @@ import type { BookContext, Manifest, SectionFilter, Session } from 'omuso'
 import React from 'react'
 import { filterContent } from '../utils/content'
 import { COVER_PATH } from '../utils/routes'
-import { getFirstSection } from '../utils/sections'
 import { createVisibility } from '../utils/visibility'
 
 /**
  * Builds the manifest and session for the current location. Search and
  * navigation are memoized apart, so moving between sections does not
- * repeat the search. On the cover, `nextSection` is the first section
- * prev/next lists. The current section's content leaves out the sections
- * `filter` hides.
+ * repeat the search. On the cover, `nextSection` is where reading starts.
+ * The current section's content leaves out the sections `filter` hides.
  */
 function useReaderSession(
 	context: BookContext,
@@ -32,7 +30,7 @@ function useReaderSession(
 		if (path === COVER_PATH) {
 			return {
 				...session,
-				nextSection: getFirstSection(context, language, filter),
+				nextSection: context.firstSection(language, { filter }),
 			}
 		}
 		const { currentSection } = session
