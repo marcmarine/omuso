@@ -5,10 +5,12 @@ import {
 	type BookContextConfig,
 	buildManifest,
 	buildSearchState,
+	findFirstSection,
 	generateReadingSession,
 	type Manifest,
 	type SearchOptions,
 	type SearchState,
+	type SectionReference,
 	type SessionOptions,
 } from '.'
 
@@ -89,6 +91,17 @@ export const createContext = (config?: BookContextConfig): BookContext => {
 		)
 	}
 
+	const firstSection = (
+		lang: string,
+		options?: SessionOptions,
+	): SectionReference | null =>
+		findFirstSection(
+			state.manifests[lang] as Manifest,
+			state.maxNavigationDepth,
+			state.omittedPaths,
+			options?.filter,
+		)
+
 	const ctx: BookContext = {
 		get roots() {
 			return state.roots
@@ -109,6 +122,7 @@ export const createContext = (config?: BookContextConfig): BookContext => {
 		manifest,
 		session,
 		search,
+		firstSection,
 	}
 
 	if (config) init(config)

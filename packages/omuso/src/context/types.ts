@@ -71,6 +71,17 @@ export type BookContext = {
 	 * @returns The search state for the query.
 	 */
 	search(query: string, lang: string, options?: SearchOptions): SearchState
+
+	/**
+	 * The first section prev/next list: where reading starts, e.g. from a
+	 * cover. It follows the pager's rules: within `maxNavigationDepth`,
+	 * outside `omitPaths` and kept by the filter.
+	 * @param lang - The language code.
+	 * @param options - Session options (optional), with the same filter as
+	 * `session`.
+	 * @returns The first section, or `null` when there is none.
+	 */
+	firstSection(lang: string, options?: SessionOptions): SectionReference | null
 }
 
 /**

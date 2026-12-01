@@ -341,6 +341,18 @@ const session = ctx.session(path, query, lang, {
 
 `currentSection` and `breadcrumbs` are returned even when the current section is hidden: deciding whether it can be read is up to you.
 
+#### `ctx.firstSection(lang: string, options?: SessionOptions)`
+
+Returns the first section prev/next list: where reading starts, for example from a cover. It follows the same rules as the pager: within `maxNavigationDepth`, outside `omitPaths` and, with `filter`, kept by it.
+
+```javascript
+const first = ctx.firstSection('en', { filter: (path) => unlocked.has(path) })
+
+console.log(first?.path)
+```
+
+It returns `null` when no section qualifies.
+
 #### `ctx.search(query = '', lang: string, options?: SearchOptions)`
 
 Searches the book in a language without building a session. It returns the same `SearchState` as `session.search`, so you can run the search apart from navigation (e.g. to avoid repeating it on every page change).

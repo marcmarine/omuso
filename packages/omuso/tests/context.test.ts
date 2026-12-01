@@ -743,6 +743,17 @@ describe('context', () => {
 			)
 		})
 
+		test('firstSection is the first section the pager lists', async () => {
+			const ctx = await createWith({ omitPaths: ['1.1'] })
+			const filter = (path: string) => path !== '1'
+
+			expect(ctx.firstSection('en')?.path).toBe('1')
+			expect(ctx.firstSection('en', { filter })?.path).toBe('1.2')
+			expect(ctx.firstSection('en', { filter: () => false })).toBeNull()
+			// It's where prev/next start: nothing comes before it.
+			expect(ctx.session('1.2', '', 'en', { filter }).prevSection).toBeNull()
+		})
+
 		test('session search with a filter matches search with the same filter', async () => {
 			const ctx = await createWith({ omitPaths: ['1.1'] })
 			const filter = (path: string, omitted: boolean) =>

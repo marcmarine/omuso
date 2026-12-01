@@ -45,6 +45,22 @@ export const generateReadingSession = (
 	}
 }
 
+/**
+ * The first section prev/next list: where reading starts.
+ */
+export const findFirstSection = (
+	manifest: Manifest,
+	maxNavigationDepth?: number,
+	omittedPaths?: Array<string>,
+	filter?: SectionFilter,
+): SectionReference | null =>
+	createSectionNavigator(
+		manifest.paths,
+		manifest.pathIndex,
+		manifest.references,
+		{ maxNavigationDepth, omittedPaths, filter },
+	).getFirst()
+
 interface SectionNavigatorOptions {
 	maxNavigationDepth?: number
 	omittedPaths?: Array<string>
@@ -90,6 +106,9 @@ function createSectionNavigator(
 	}
 
 	return {
+		getFirst(): SectionReference | null {
+			return scan(0, 1)
+		},
 		getNext(currentPath: string): SectionReference | null {
 			const index = indexOf(currentPath)
 			return index === -1 ? null : scan(index + 1, 1)
