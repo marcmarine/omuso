@@ -1,7 +1,5 @@
 import { slugify } from '../common/utils'
-import type { Paragraph, Root, Section, SlugStyle } from './types'
-
-export type SectionBuilder = ReturnType<typeof createSectionBuilder>
+import type { InlineMark, Paragraph, Root, Section, SlugStyle } from './types'
 
 export function createSectionBuilder(
 	root: Root,
@@ -14,44 +12,41 @@ export function createSectionBuilder(
 		return sections.at(-1) ?? root
 	}
 
-	function pushSection(section: Section): void {
-		while (
-			sections.length > 0 &&
-			(sections.at(-1) as Section).depth >= section.depth
-		) {
+	function pushSection(title: string, depth: number): void {
+		while (sections.length > 0 && (sections.at(-1) as Section).depth >= depth) {
 			sections.pop()
 		}
 
 		const parent = getCurrentParent()
 		const index = sectionCounts.get(parent) ?? 0
 		sectionCounts.set(parent, index + 1)
-		const { type, title, ...rest } = section
-		const locatedSection: Section = {
-			type,
+		const section: Section = {
+			type: 'section',
 			title,
 			...(slugStyle !== 'none' && {
 				slug: buildSlug(parent, title, index, slugStyle),
 			}),
-			...rest,
 			path: buildPath(parent, index, '.'),
+			depth,
+			content: [],
 		}
 
-		parent.content.push(locatedSection)
-		sections.push(locatedSection)
+		parent.content.push(section)
+		sections.push(section)
 	}
 
-	function addContent(paragraph: Paragraph): void {
+	function addContent(value: string, marks: InlineMark[]): void {
 		const parent = getCurrentParent()
 		const index = parent.content.length
-		const { type, ...rest } = paragraph
-		const locatedParagraph: Paragraph = {
-			type,
+		const paragraph: Paragraph = {
+			type: 'paragraph',
 			...(slugStyle !== 'none' && { slug: buildSlug(parent, null, index) }),
-			...rest,
 			path: buildPath(parent, index, '_'),
+			value,
+			marks,
 		}
 
-		parent.content.push(locatedParagraph)
+		parent.content.push(paragraph)
 	}
 
 	return { pushSection, addContent }

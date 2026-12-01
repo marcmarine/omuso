@@ -1,11 +1,5 @@
-import type {
-	InlineMark,
-	Paragraph,
-	ParseOptions,
-	Root,
-	Section,
-} from './types'
-import { createSectionBuilder, type SectionBuilder } from './utils'
+import type { InlineMark, ParseOptions, Root } from './types'
+import { createSectionBuilder } from './utils'
 
 /**
  * Parses a Markdown string into a structured document tree.
@@ -42,10 +36,12 @@ export function parse(text: string, options: ParseOptions = {}): Root {
 	const builder = createSectionBuilder(root, options.slugStyle)
 
 	for (const block of splitBlocks(content)) {
-		if (isHeading(block)) {
-			processHeading(block, builder, root)
+		if (block.type === 'heading') {
+			if (block.depth === 1 && !root.title) root.title = block.title
+			builder.pushSection(block.title, block.depth)
 		} else {
-			processParagraph(block, builder)
+			const { value, marks } = parseInlineMarks(block.text)
+			builder.addContent(value, marks)
 		}
 	}
 
@@ -56,11 +52,11 @@ export function parse(text: string, options: ParseOptions = {}): Root {
  * ATX heading per CommonMark: 1–6 `#` followed by whitespace or end of line.
  * Lines like `#hashtag` or `####### seven` are regular paragraph text.
  */
-const HEADING_PATTERN = /^#{1,6}(\s|$)/
+const HEADING_PATTERN = /^#{1,6}(?=\s|$)/
 
-function isHeading(line: string): boolean {
-	return HEADING_PATTERN.test(line)
-}
+type Block =
+	| { type: 'heading'; depth: number; title: string }
+	| { type: 'paragraph'; text: string }
 
 /**
  * Splits Markdown content into blocks (paragraphs and headings) following
@@ -69,23 +65,26 @@ function isHeading(line: string): boolean {
  * - Two or more consecutive newlines separate paragraphs (extra blank lines never produce empty paragraphs).
  * - Heading lines always start a new block, since an ATX heading interrupts a paragraph even without a preceding blank line.
  */
-function splitBlocks(content: string): string[] {
-	const blocks: string[] = []
+function splitBlocks(content: string): Block[] {
+	const blocks: Block[] = []
 	let paragraphLines: string[] = []
 
 	const flushParagraph = (): void => {
 		if (paragraphLines.length > 0) {
-			blocks.push(paragraphLines.join('\n'))
+			blocks.push({ type: 'paragraph', text: paragraphLines.join('\n') })
 			paragraphLines = []
 		}
 	}
 
 	for (const line of content.split('\n')) {
-		if (line.trim() === '' || isHeading(line)) {
+		const heading = HEADING_PATTERN.exec(line)
+
+		if (heading) {
 			flushParagraph()
-			if (line.trim() !== '') {
-				blocks.push(line)
-			}
+			const depth = heading[0].length
+			blocks.push({ type: 'heading', depth, title: line.slice(depth).trim() })
+		} else if (line.trim() === '') {
+			flushParagraph()
 		} else {
 			paragraphLines.push(line)
 		}
@@ -168,48 +167,6 @@ function parseFrontmatterMetadata(frontmatter: string): Record<string, string> {
 	return metadata
 }
 
-function processHeading(
-	line: string,
-	builder: SectionBuilder,
-	root: Root,
-): void {
-	let depth = 0
-	while (line[depth] === '#') {
-		depth++
-	}
-	const title = line.slice(depth).trim()
-
-	if (depth === 1 && !root.title) {
-		root.title = title
-	}
-
-	builder.pushSection(createSection(title, depth))
-}
-
-function createSection(title: string, markdownDepth: number): Section {
-	return {
-		path: '',
-		type: 'section',
-		title,
-		depth: markdownDepth,
-		content: [],
-	}
-}
-
-function processParagraph(line: string, builder: SectionBuilder): void {
-	const { value, marks } = parseInlineMarks(line)
-	builder.addContent(createParagraph(value, marks))
-}
-
-function createParagraph(value: string, marks: InlineMark[]): Paragraph {
-	return {
-		path: '',
-		type: 'paragraph',
-		value,
-		marks,
-	}
-}
-
 // Every delimiter starts with one of these characters, so the text between
 // two matches can be copied as-is.
 const DELIMITER_START = /[*_]/g
@@ -228,7 +185,7 @@ function parseInlineMarks(text: string): {
 		if (!match) break
 
 		const openIndex = match.index
-		const char = text[openIndex]
+		const char = match[0]
 		// A doubled character is read as strong, not as two emphasis marks.
 		const delimiter = text[openIndex + 1] === char ? char + char : char
 		const contentStart = openIndex + delimiter.length
