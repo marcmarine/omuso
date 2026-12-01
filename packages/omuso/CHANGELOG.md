@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.10.0](https://github.com/marcmarine/omuso/compare/omuso-v1.9.0...omuso-v1.10.0) (2026-12-01)
+
+
+### Features
+
+* Add firstSection to BookContext ([545181b](https://github.com/marcmarine/omuso/commit/545181bbef8ede76e111258a19b2624c97ee41a4))
+
+
+### Performance Improvements
+
+* Avoid per-char slicing in inline marks ([d8e114f](https://github.com/marcmarine/omuso/commit/d8e114f551e2af28f832992831206199d6fd415b))
+* Copy inline mark text in chunks ([deb9a3f](https://github.com/marcmarine/omuso/commit/deb9a3febd61f1b24993d5538c657dddd6c6195f))
+* Count search matches with a case-insensitive regex ([62f4835](https://github.com/marcmarine/omuso/commit/62f4835d95f53a6b778f4096af91c750f1ae186f))
+* Skip redundant search counts and prune section lookup ([b5d1aaf](https://github.com/marcmarine/omuso/commit/b5d1aaf511dfd5ef924ef30687aa80feb08ac3e1))
+* Track section counts per parent ([b31d6ab](https://github.com/marcmarine/omuso/commit/b31d6ab761dab37a3b4efdb979c202f6a0a20952))
+
 ## [1.9.0](https://github.com/marcmarine/omuso/compare/omuso-v1.8.0...omuso-v1.9.0) (2026-11-20)
 
 
