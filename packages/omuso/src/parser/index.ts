@@ -1,6 +1,5 @@
 import type {
 	InlineMark,
-	InlineMarkRule,
 	Paragraph,
 	ParseOptions,
 	Root,
@@ -211,66 +210,46 @@ function createParagraph(value: string, marks: InlineMark[]): Paragraph {
 	}
 }
 
-// Longer delimiters go first so `**` is read as strong, not as two `*`.
-const INLINE_MARK_RULES: InlineMarkRule[] = [
-	{ type: 'strong', delimiter: '**' },
-	{ type: 'strong', delimiter: '__' },
-	{ type: 'emphasis', delimiter: '*' },
-	{ type: 'emphasis', delimiter: '_' },
-]
+// Every delimiter starts with one of these characters, so the text between
+// two matches can be copied as-is.
+const DELIMITER_START = /[*_]/g
 
 function parseInlineMarks(text: string): {
 	value: string
 	marks: InlineMark[]
 } {
-	let processedValue = ''
+	let value = ''
 	const marks: InlineMark[] = []
-	let buffer = ''
-	let activeRule: InlineMarkRule | null = null
+	let i = 0
 
-	for (let i = 0; i < text.length; i++) {
-		if (activeRule) {
-			if (text.startsWith(activeRule.delimiter, i)) {
-				const startPosition = processedValue.length
-				processedValue += buffer
-				const endPosition = processedValue.length
+	while (i < text.length) {
+		DELIMITER_START.lastIndex = i
+		const match = DELIMITER_START.exec(text)
+		if (!match) break
 
-				marks.push({
-					type: activeRule.type,
-					start: startPosition,
-					end: endPosition,
-				})
+		const openIndex = match.index
+		const char = text[openIndex]
+		// A doubled character is read as strong, not as two emphasis marks.
+		const delimiter = text[openIndex + 1] === char ? char + char : char
+		const contentStart = openIndex + delimiter.length
+		const closeIndex = text.indexOf(delimiter, contentStart)
 
-				const delimiterLength = activeRule.delimiter.length
-				buffer = ''
-				activeRule = null
-				i += delimiterLength - 1
-				continue
-			}
+		// Unclosed delimiters are kept as plain text, along with the rest.
+		if (closeIndex === -1) break
 
-			buffer += text[i]
-			continue
-		}
+		value += text.slice(i, openIndex)
+		const start = value.length
+		value += text.slice(contentStart, closeIndex)
+		marks.push({
+			type: delimiter.length === 2 ? 'strong' : 'emphasis',
+			start,
+			end: value.length,
+		})
 
-		const matchingRule = INLINE_MARK_RULES.find((rule) =>
-			text.startsWith(rule.delimiter, i),
-		)
-
-		if (matchingRule) {
-			activeRule = matchingRule
-			buffer = ''
-			i += matchingRule.delimiter.length - 1
-		} else {
-			processedValue += text[i]
-		}
+		i = closeIndex + delimiter.length
 	}
 
-	if (activeRule) {
-		processedValue += activeRule.delimiter + buffer
-	}
+	value += text.slice(i)
 
-	return {
-		value: processedValue,
-		marks,
-	}
+	return { value, marks }
 }
