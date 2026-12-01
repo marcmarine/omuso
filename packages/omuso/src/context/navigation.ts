@@ -1,14 +1,13 @@
 import type { Content, ContentElement, Root, Section } from '../parser/types'
 import type { SectionReference } from './types'
-import { isPathOmitted } from './utils'
+import { isPathOmitted, isPathWithin } from './utils'
 
 export function findSection(content: Content, path: string): Section | null {
 	for (const node of content) {
-		if (node.type === 'section') {
-			if (node.path === path) return node
-			const found = findSection(node.content, path)
-			if (found) return found
-		}
+		if (node.type !== 'section') continue
+		if (node.path === path) return node
+		// Paths are hierarchical, so only the branch containing `path` can hold it.
+		if (isPathWithin(path, node.path)) return findSection(node.content, path)
 	}
 	return null
 }

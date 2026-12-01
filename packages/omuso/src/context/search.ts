@@ -71,8 +71,11 @@ function findMatchesInContent(
 
 	for (const node of content) {
 		if (node.type === 'paragraph') {
+			// Paragraphs inside a section are counted by findMatchesInSection.
+			if (parent !== null) continue
+
 			const matchCount = countOccurrences(node.value, query)
-			if (matchCount > 0 && parent === null) {
+			if (matchCount > 0) {
 				results.push({
 					path: node.path,
 					type: 'paragraph',
