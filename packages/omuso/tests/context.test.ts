@@ -1,15 +1,12 @@
 import { describe, expect, mock, test } from 'bun:test'
 import {
-	buildBreadcrumbIndex,
 	buildManifest,
 	buildSearchResponse,
-	buildSlugs,
 	buildTableOfContents,
 	context,
 	createContext,
 	findSection,
 	generateReadingSession,
-	getAllPaths,
 	getTotalMatches,
 } from '../src/context'
 import type { SectionResult } from '../src/context/types'
@@ -388,19 +385,19 @@ describe('context', () => {
 			expect(section?.title).toBe('Section 1.1.1')
 		})
 
-		test('getAllPaths returns section paths in traversal order', async () => {
+		test('manifest paths follow traversal order', async () => {
 			const markdown = await Bun.file('./tests/fixtures/nested.md').text()
 			const root = parse(markdown)
 
-			const paths = getAllPaths(root.content)
+			const { paths } = buildManifest(root)
 			expect(paths).toEqual(['1', '1.1', '1.1.1', '1.2', '2'])
 		})
 
-		test('buildBreadcrumbIndex builds breadcrumb trails', async () => {
+		test('manifest builds breadcrumb trails', async () => {
 			const markdown = await Bun.file('./tests/fixtures/nested.md').text()
 			const root = parse(markdown)
 
-			const index = buildBreadcrumbIndex(root.content)
+			const index = buildManifest(root).breadcrumbIndex
 
 			expect(index['1']).toBeDefined()
 			expect(index['1']?.map((b) => b.title)).toEqual(['Chapter 1'])
@@ -419,12 +416,11 @@ describe('context', () => {
 			])
 		})
 
-		test('buildSlugs returns slug per path based on breadcrumb titles', async () => {
+		test('manifest slugs follow breadcrumb titles', async () => {
 			const markdown = await Bun.file('./tests/fixtures/nested.md').text()
 			const root = parse(markdown)
 
-			const breadcrumbIndex = buildBreadcrumbIndex(root.content)
-			const slugs = buildSlugs(breadcrumbIndex)
+			const { slugs } = buildManifest(root)
 
 			expect(slugs['1']).toBe('/chapter-1')
 			expect(slugs['1.1']).toBe('/chapter-1/section-1-1')
