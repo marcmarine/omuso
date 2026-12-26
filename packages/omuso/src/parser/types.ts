@@ -25,7 +25,7 @@ interface Location {
 	slug?: string
 }
 
-export type ContentElement = Section | Paragraph
+export type ContentElement = Section | Paragraph | Code
 export type Content = Array<ContentElement>
 
 export interface ParentNode extends BaseElement {
@@ -64,6 +64,19 @@ export interface Paragraph extends Location, BaseElement {
 	type: 'paragraph'
 	value: string
 	marks: InlineMark[]
+}
+
+export interface Code extends Location, BaseElement {
+	type: 'code'
+	value: string
+	/**
+	 * The first word after the opening ```, e.g. `js`.
+	 */
+	language?: string
+	/**
+	 * The text after the language, e.g. `preview=sun`.
+	 */
+	meta?: string
 }
 
 /**

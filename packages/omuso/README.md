@@ -21,6 +21,7 @@ The parser turns Markdown into a hierarchical, typed JSON structure that mirrors
 
 - **Hierarchical structure**: Headings (#, ##, etc.) create nested sections, forming a clear document tree.
 - **Text formatting preservation**: Inline emphasis and strong text are preserved as positional marks instead of raw Markdown.
+- **Code blocks**: Fenced code is kept as written, with its language and metadata.
 - **Frontmatter support**: YAML frontmatter is extracted and exposed as document metadata.
 - **TypeScript-first**: Fully typed output for a smooth developer experience.
 - **Lightweight**: Zero runtime dependencies.
@@ -127,7 +128,7 @@ Converts a Markdown string into a structured document tree.
 | `'wiki'` | `/IX_Capítulo_primero` |
 | `'none'` | — |
 
-`wiki` keeps case and diacritics, so its slugs are case-sensitive and get percent-encoded in URLs. With `none`, sections and paragraphs have no `slug`; use `path` to identify them.
+`wiki` keeps case and diacritics, so its slugs are case-sensitive and get percent-encoded in URLs. With `none`, sections, paragraphs and code blocks have no `slug`; use `path` to identify them.
 
 **Returns:**
 - `Root`: The parsed document
@@ -147,7 +148,7 @@ interface Root {
   translator?: string
   date?: string
   extra?: Record<string, string> // other frontmatter keys, only if there are any
-  content: (Section | Paragraph)[]
+  content: (Section | Paragraph | Code)[]
 }
 ```
 
@@ -162,7 +163,7 @@ interface Section {
   title: string
   slug?: string // absent with slugStyle: 'none'
   depth: number
-  content: (Section | Paragraph)[]
+  content: (Section | Paragraph | Code)[]
 }
 ```
 
@@ -177,6 +178,21 @@ interface Paragraph {
   value: string
   slug?: string // absent with slugStyle: 'none'
   marks: InlineMark[]
+}
+```
+
+##### `Code`
+
+A fenced code block, with its content as written.
+
+```typescript
+interface Code {
+  type: 'code'
+  path: string
+  value: string
+  language?: string // first word after the opening fence
+  meta?: string // the rest of the text after the language
+  slug?: string // absent with slugStyle: 'none'
 }
 ```
 
@@ -248,12 +264,36 @@ console.log(paragraph.marks) // [{ type: 'strong', start: 2, end: 6 }]
 
 Marks don't nest: inside `**…**`, a single `*` is kept as literal text.
 
+#### Code Blocks
+
+Blocks fenced with three or more backticks or tildes become `code` nodes. Nothing inside them is parsed:
+
+````typescript
+const markdown = `
+~~~js preview=sun
+# not a heading
+
+const a = 2 * 3 * 4
+~~~
+`
+
+const result = parse(markdown)
+const code = result.content[0] as Code
+
+console.log(code.value)    // "# not a heading\n\nconst a = 2 * 3 * 4"
+console.log(code.language) // "js"
+console.log(code.meta)     // "preview=sun"
+````
+
+A block without a closing fence runs to the end of the document.
+
 ### Supported Markdown Features
 
 - ✅ Headings (H1-H6)
 - ✅ Paragraphs
 - ✅ Emphasis (`*italic*`, `_italic_`)
 - ✅ Strong (`**bold**`, `__bold__`)
+- ✅ Fenced code blocks (```` ``` ````, `~~~`)
 - ✅ YAML frontmatter
 - 
 Planned / not yet supported:
@@ -261,7 +301,6 @@ Planned / not yet supported:
 - ❌ Lists
 - ❌ Links
 - ❌ Images
-- ❌ Code blocks
 
 ## Context
 
@@ -360,6 +399,8 @@ Searches the book in a language without building a session. It returns the same 
 ```javascript
 const { results, totalMatches } = ctx.search('love', 'en')
 ```
+
+Code blocks are searched too. In a section's result they are listed in `paragraphs`, along with its paragraphs, and each entry's `type` (`'paragraph'` or `'code'`) tells them apart.
 
 By default, sections in `omitPaths` are left out of the results. Pass `filter` to decide yourself which sections are searched; it replaces that exclusion in search only (the table of contents and navigation still use `omitPaths`). It is called once per section with its `path` and whether the path is omitted:
 

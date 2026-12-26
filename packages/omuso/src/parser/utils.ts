@@ -1,5 +1,12 @@
 import { slugify } from '../common/utils'
-import type { InlineMark, Paragraph, Root, Section, SlugStyle } from './types'
+import type {
+	Code,
+	InlineMark,
+	Paragraph,
+	Root,
+	Section,
+	SlugStyle,
+} from './types'
 
 export function createSectionBuilder(
 	root: Root,
@@ -37,7 +44,7 @@ export function createSectionBuilder(
 		sections.push(section)
 	}
 
-	function addContent(value: string, marks: InlineMark[]): void {
+	function addParagraph(value: string, marks: InlineMark[]): void {
 		const parent = sections.at(-1)
 		const container = parent ?? root
 		const num = container.content.length + 1
@@ -52,5 +59,17 @@ export function createSectionBuilder(
 		container.content.push(paragraph)
 	}
 
-	return { pushSection, addContent }
+	function addCode(code: Omit<Code, 'path' | 'slug'>): void {
+		const parent = sections.at(-1)
+		const container = parent ?? root
+		const num = container.content.length + 1
+
+		container.content.push({
+			...code,
+			...(slugStyle !== 'none' && { slug: `${parent?.slug ?? ''}#${num}` }),
+			path: `${parent?.path ?? ''}_${num}`,
+		})
+	}
+
+	return { pushSection, addParagraph, addCode }
 }

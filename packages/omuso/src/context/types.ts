@@ -111,7 +111,7 @@ export type BookContextConfig = {
 
 interface BaseResult {
 	path: string
-	type: 'section' | 'paragraph'
+	type: 'section' | 'paragraph' | 'code'
 	parentSection: SectionReference | null
 }
 
@@ -129,10 +129,14 @@ export interface SectionResult extends SectionReference, BaseResult {
 	type: 'section'
 	titleMatchCount: number
 	totalMatchCount: number
+	/**
+	 * The section's matching paragraphs and code blocks.
+	 */
 	paragraphs: ParagraphResult[]
 }
 
 export interface ParagraphResult {
+	type: 'paragraph' | 'code'
 	path: string
 	value: string
 	matchCount: number
@@ -140,7 +144,7 @@ export interface ParagraphResult {
 }
 
 export interface OrphanParagraphResult extends BaseResult {
-	type: 'paragraph'
+	type: 'paragraph' | 'code'
 	value: string
 	matchCount: number
 	parentSection: null

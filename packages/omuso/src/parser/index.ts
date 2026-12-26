@@ -39,9 +39,11 @@ export function parse(text: string, options: ParseOptions = {}): Root {
 		if (block.type === 'heading') {
 			if (block.depth === 1 && !root.title) root.title = block.title
 			builder.pushSection(block.title, block.depth)
+		} else if (block.type === 'code') {
+			builder.addCode(block)
 		} else {
 			const { value, marks } = parseInlineMarks(block.text)
-			builder.addContent(value, marks)
+			builder.addParagraph(value, marks)
 		}
 	}
 
@@ -54,16 +56,42 @@ export function parse(text: string, options: ParseOptions = {}): Root {
  */
 const HEADING_PATTERN = /^#{1,6}(?=\s|$)/
 
+/**
+ * Opening line of a code block (``` or ~~~) per CommonMark. A line like
+ * ```` ```code``` ```` is regular paragraph text.
+ */
+const FENCE_PATTERN = /^( {0,3})(`{3,}(?=[^`]*$)|~{3,})(.*)$/
+
+const SPACE = 0x20
+const BACKTICK = 0x60
+const TILDE = 0x7e
+
+// Lets ordinary lines skip the pattern. `line[0]` is much slower than
+// `charCodeAt` on non-Latin text.
+function mayOpenFence(line: string): boolean {
+	const code = line.charCodeAt(0)
+	return code === BACKTICK || code === TILDE || code === SPACE
+}
+
+type CodeBlock = {
+	type: 'code'
+	value: string
+	language?: string
+	meta?: string
+}
+
 type Block =
 	| { type: 'heading'; depth: number; title: string }
 	| { type: 'paragraph'; text: string }
+	| CodeBlock
 
 /**
- * Splits Markdown content into blocks (paragraphs and headings) following
+ * Splits Markdown content into blocks (paragraphs, headings and code) following
  * standard Markdown paragraph semantics:
  * - A single newline keeps consecutive lines in the same paragraph.
  * - Two or more consecutive newlines separate paragraphs (extra blank lines never produce empty paragraphs).
  * - Heading lines always start a new block, since an ATX heading interrupts a paragraph even without a preceding blank line.
+ * - Code fences also interrupt a paragraph, and nothing inside them is parsed.
  */
 function splitBlocks(content: string): Block[] {
 	const blocks: Block[] = []
@@ -76,7 +104,20 @@ function splitBlocks(content: string): Block[] {
 		}
 	}
 
-	for (const line of content.split('\n')) {
+	const lines = content.split('\n')
+
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i] as string
+		const fence = mayOpenFence(line) ? FENCE_PATTERN.exec(line) : null
+
+		if (fence) {
+			flushParagraph()
+			const { block, endIndex } = readCodeBlock(lines, i, fence)
+			blocks.push(block)
+			i = endIndex
+			continue
+		}
+
 		const heading = HEADING_PATTERN.exec(line)
 
 		if (heading) {
@@ -93,6 +134,37 @@ function splitBlocks(content: string): Block[] {
 	flushParagraph()
 
 	return blocks
+}
+
+function readCodeBlock(
+	lines: string[],
+	startIndex: number,
+	[, indent = '', fence = '', info = '']: RegExpExecArray,
+): { block: CodeBlock; endIndex: number } {
+	const closing = new RegExp(`^ {0,3}${fence[0]}{${fence.length},}[ \\t]*$`)
+	const indentation = new RegExp(`^ {0,${indent.length}}`)
+
+	let endIndex = startIndex + 1
+	while (endIndex < lines.length && !closing.test(lines[endIndex] as string)) {
+		endIndex++
+	}
+
+	const codeLines = lines.slice(startIndex + 1, endIndex)
+	// Unclosed block: leave out the document's final line break.
+	if (endIndex === lines.length && codeLines.at(-1) === '') codeLines.pop()
+
+	const [language = ''] = info.trim().split(/\s/, 1)
+	const meta = info.trim().slice(language.length).trim()
+
+	return {
+		block: {
+			type: 'code',
+			value: codeLines.map((line) => line.replace(indentation, '')).join('\n'),
+			...(language && { language }),
+			...(meta && { meta }),
+		},
+		endIndex,
+	}
 }
 
 function createInitialRoot(metadata: Record<string, string>): Root {

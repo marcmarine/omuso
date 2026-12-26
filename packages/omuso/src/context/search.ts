@@ -39,10 +39,11 @@ function findMatchesInSection(
 	let totalMatchCount = titleMatchCount
 
 	for (const item of section.content) {
-		if (item.type === 'paragraph') {
+		if (item.type !== 'section') {
 			const matchCount = countOccurrences(item.value, pattern)
 			if (matchCount > 0) {
 				paragraphs.push({
+					type: item.type,
 					path: item.path,
 					value: item.value,
 					matchCount,
@@ -77,15 +78,15 @@ function findMatchesInContent(
 	results: SearchResult[],
 ): void {
 	for (const node of content) {
-		if (node.type === 'paragraph') {
-			// Paragraphs inside a section are counted by findMatchesInSection.
+		if (node.type !== 'section') {
+			// Paragraphs and code inside a section are counted by findMatchesInSection.
 			if (parent !== null) continue
 
 			const matchCount = countOccurrences(node.value, pattern)
 			if (matchCount > 0) {
 				results.push({
 					path: node.path,
-					type: 'paragraph',
+					type: node.type,
 					value: node.value,
 					matchCount,
 					parentSection: null,

@@ -515,6 +515,24 @@ describe('context', () => {
 			expect(total).toBeGreaterThan(0)
 		})
 
+		test('finds matches inside code blocks', () => {
+			const ctx = createContext({
+				markdowns: {
+					en: '```sh\nbun install\n```\n\n## Guide\n\n```sh\nbun install\nbun test\n```',
+				},
+			})
+			const { results, totalMatches } = ctx.search('bun', 'en')
+
+			expect(totalMatches).toBe(3)
+			expect(results).toMatchObject([
+				{
+					type: 'section',
+					paragraphs: [{ type: 'code', path: '1_1', matchCount: 2 }],
+				},
+				{ type: 'code', path: '_1', matchCount: 1 },
+			])
+		})
+
 		describe('match counting', () => {
 			const countMatches = (text: string, query: string) =>
 				getTotalMatches(buildSearchResponse(parse(text).content, query))
@@ -663,6 +681,7 @@ describe('context', () => {
 			// Matching paragraphs are reported with their counts
 			expect(sectionResults.find((r) => r.path === '1.1')?.paragraphs).toEqual([
 				{
+					type: 'paragraph',
 					path: '1.1_1',
 					value: 'Subsection content.',
 					matchCount: 1,

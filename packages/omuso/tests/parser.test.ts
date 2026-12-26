@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import {
+	type Code,
 	type InlineMark,
 	type Paragraph,
 	parse,
@@ -460,5 +461,50 @@ describe('parser', () => {
 		expect(paragraph.marks.length).toBe(1)
 		const mark = paragraph.marks[0] as InlineMark
 		expect(paragraph.value.slice(mark.start, mark.end)).toBe('emphasis')
+	})
+
+	test('parses fenced code blocks with language and meta', () => {
+		const root = parse('```js preview=sun size=2\nconst a = 1\n```')
+
+		expect(root.content).toEqual([
+			{
+				type: 'code',
+				value: 'const a = 1',
+				language: 'js',
+				meta: 'preview=sun size=2',
+				path: '_1',
+				slug: '#1',
+			},
+		])
+	})
+
+	test('keeps the content of code blocks as written', () => {
+		const code = '# install\n\n\nls *.ts *.js\n  __init__  '
+		const root = parse(`## Guide\n\n~~~bash\n${code}\n~~~\n\nAfter`)
+
+		expect(root.content.length).toBe(1)
+		const section = root.content[0] as Section
+		expect(section.content.length).toBe(2)
+		expect((section.content[0] as Code).value).toBe(code)
+		expect(section.content[1]).toMatchObject({
+			type: 'paragraph',
+			value: 'After',
+			path: '1_2',
+			slug: '/guide#2',
+		})
+	})
+
+	test('closes code blocks only with a matching fence', () => {
+		const root = parse('````md\n```js\n~~~~\n```\n```` js\n`````\nAfter')
+
+		expect(root.content.length).toBe(2)
+		expect((root.content[0] as Code).value).toBe('```js\n~~~~\n```\n```` js')
+	})
+
+	test('runs unclosed code blocks to the end of the document', () => {
+		const root = parse('```\ncode\n\n## Not a section\n')
+
+		expect(root.content.length).toBe(1)
+		expect((root.content[0] as Code).value).toBe('code\n\n## Not a section')
 	})
 })
