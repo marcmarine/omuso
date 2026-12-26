@@ -353,6 +353,8 @@ Once created:
 - `ctx.roots[lang]` → Parsed document
 - `ctx.manifests[lang]` → Navigation metadata
 
+Each language is parsed the first time it is used. Reading every value of `roots` or `manifests` (e.g. with `Object.values`) parses them all; `ctx.languages` doesn't.
+
 #### `ctx.manifest(lang: string)`
 
 Returns the manifest for a language.

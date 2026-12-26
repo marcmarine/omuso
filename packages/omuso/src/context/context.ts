@@ -14,6 +14,30 @@ import type {
 } from './types'
 
 /**
+ * Defines a property computed on first read, and a plain value from then on.
+ */
+function defineLazy<T>(
+	target: Record<string, T>,
+	key: string,
+	compute: () => T,
+): void {
+	Object.defineProperty(target, key, {
+		enumerable: true,
+		configurable: true,
+		get() {
+			const value = compute()
+			Object.defineProperty(target, key, {
+				value,
+				enumerable: true,
+				configurable: true,
+				writable: true,
+			})
+			return value
+		},
+	})
+}
+
+/**
  * Creates an isolated book context from `config`. State lives in a closure,
  * so methods work when destructured (`const { session } = ctx`) and each
  * instance is independent from the others.
@@ -40,11 +64,16 @@ export const createContext = (config?: BookContextConfig): BookContext => {
 		state.roots = {}
 		state.manifests = {}
 
-		for (const lang of state.languages) {
-			const root = parse(markdowns[lang] as string, { slugStyle })
+		// Captured so a later `init` doesn't affect languages not parsed yet.
+		const { roots, manifests, omittedPaths } = state
 
-			state.roots[lang] = root
-			state.manifests[lang] = buildManifest(root, state.omittedPaths, slugStyle)
+		for (const lang of state.languages) {
+			const markdown = markdowns[lang] as string
+
+			defineLazy(roots, lang, () => parse(markdown, { slugStyle }))
+			defineLazy(manifests, lang, () =>
+				buildManifest(roots[lang] as Root, omittedPaths, slugStyle),
+			)
 		}
 
 		return ctx

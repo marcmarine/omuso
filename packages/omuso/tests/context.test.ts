@@ -56,6 +56,22 @@ describe('context', () => {
 			expect(ctx.manifests).toEqual({})
 		})
 
+		test('parses each language on first use, and only once', () => {
+			const ctx = createContext({
+				markdowns: { en: '# One', es: '# Uno' },
+			})
+			const isParsed = (lang: string) =>
+				Object.getOwnPropertyDescriptor(ctx.roots, lang)?.get === undefined
+
+			expect(Object.keys(ctx.manifests)).toEqual(['en', 'es'])
+			expect(isParsed('en')).toBe(false)
+
+			const manifest = ctx.manifest('en')
+			expect(isParsed('en')).toBe(true)
+			expect(isParsed('es')).toBe(false)
+			expect(ctx.manifest('en')).toBe(manifest)
+		})
+
 		test('createContext().init builds roots/manifests and session works', async () => {
 			const markdown = await Bun.file('./tests/fixtures/nested.md').text()
 
