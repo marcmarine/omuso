@@ -12,6 +12,7 @@
 
 	--om-font-heading: "Georgia", Times, serif;
 	--om-font-body: system-ui, -apple-system, "Segoe UI", sans-serif;
+	--om-font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
 	--om-content-font-size: 1rem;
 	--om-ui-font-size: 0.925rem;

@@ -1,6 +1,6 @@
 import type * as omuso from 'omuso'
 import type { ReactNode } from 'react'
-import { ParagraphNode } from './ParagraphNode'
+import { BlockNode } from './BlockNode'
 import { SectionNode } from './SectionNode'
 
 export function ContentNode({
@@ -22,9 +22,5 @@ export function ContentNode({
 		)
 	}
 
-	if (node.type === 'paragraph') {
-		return <ParagraphNode paragraph={node} query={query} />
-	}
-
-	return null
+	return <BlockNode block={node} query={query} />
 }

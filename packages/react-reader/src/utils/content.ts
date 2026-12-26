@@ -4,8 +4,8 @@ import type { Content, ContentElement } from 'omuso'
  * Leaves out the sections `isVisible` rejects from a page's content, so
  * neither the inline content nor the subsection index shows them. Unlike
  * the table of contents, it decides on each section independently: a
- * hidden section loses its title and paragraphs, but its visible
- * subsections take its place.
+ * hidden section loses its title, paragraphs and code, but its
+ * visible subsections take its place.
  */
 export function filterContent(
 	content: Content,

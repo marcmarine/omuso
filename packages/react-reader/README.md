@@ -276,7 +276,7 @@ Keep `maxNavigationDepth` at or below `maxPageDepth`. Otherwise prev/next lead t
 
 Without a filter, this is the behaviour of `omitPaths` alone: an omitted section leaves the table of contents, the pager and the search, but still opens by URL. With one, the search and access depend on the filter only, so return `false` for `omitted` sections unless you want them searched. A section the filter hides opens the next visible one instead (see [Redirects](#redirects)).
 
-The filter decides on each section independently, except in the table of contents, where hiding a section hides its branch. In a page's content, a hidden section loses its title and paragraphs, and its visible subsections take its place. To hide a whole subtree, use `isPathWithin` from `omuso`. Memoize the filter: the reader recomputes the table of contents, the pager and the search whenever it changes, without parsing the book again.
+The filter decides on each section independently, except in the table of contents, where hiding a section hides its branch. In a page's content, a hidden section loses its title, paragraphs and code, and its visible subsections take its place. To hide a whole subtree, use `isPathWithin` from `omuso`. Memoize the filter: the reader recomputes the table of contents, the pager and the search whenever it changes, without parsing the book again.
 
 ```tsx
 import { isPathWithin } from 'omuso'
@@ -459,6 +459,7 @@ The default styles can be customized with CSS variables and the reader's `.om-*`
   --om-dividers: #ddd;
   --om-font-heading: "Iowan Old Style", serif;
   --om-font-body: system-ui, sans-serif;
+  --om-font-code: ui-monospace, monospace;
   --om-content-font-size: 1.125rem;
   --om-ui-font-size: 1rem;
 }

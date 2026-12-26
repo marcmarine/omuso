@@ -41,16 +41,18 @@ export function sectionLevel(path: string): number {
 	return path.split('.').length
 }
 
+export type ContentBlock = Exclude<omuso.ContentElement, omuso.Section>
+
 export const splitContent = (items: omuso.Root['content']) => {
-	const paragraphs: omuso.Paragraph[] = []
+	const blocks: ContentBlock[] = []
 	const sections: omuso.Section[] = []
 
 	for (const item of items) {
-		if (item.type === 'paragraph') paragraphs.push(item)
-		else if (item.type === 'section') sections.push(item)
+		if (item.type === 'section') sections.push(item)
+		else blocks.push(item)
 	}
 
-	return { paragraphs, sections }
+	return { blocks, sections }
 }
 
 /**

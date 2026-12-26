@@ -1,7 +1,7 @@
 import type * as omuso from 'omuso'
 import { splitContent } from '../utils'
+import { BlockNode } from './BlockNode'
 import { useContentComponents } from './ContentComponents'
-import { ParagraphNode } from './ParagraphNode'
 
 export function CollapsedSectionContent({
 	section,
@@ -10,17 +10,13 @@ export function CollapsedSectionContent({
 	section: omuso.Section
 	query?: string
 }) {
-	const { paragraphs, sections } = splitContent(section.content)
+	const { blocks, sections } = splitContent(section.content)
 	const { sectionIndex: SectionIndex } = useContentComponents()
 
 	return (
 		<>
-			{paragraphs.map((paragraph) => (
-				<ParagraphNode
-					key={paragraph.path}
-					paragraph={paragraph}
-					query={query}
-				/>
+			{blocks.map((block) => (
+				<BlockNode key={block.path} block={block} query={query} />
 			))}
 
 			{sections.length > 0 && (
