@@ -1,4 +1,5 @@
-import type { InlineMark, ParseOptions, Root } from './types'
+import { parseInlineMarks } from './inline'
+import type { ParseOptions, Root } from './types'
 import { createSectionBuilder } from './utils'
 
 /**
@@ -234,48 +235,4 @@ function parseFrontmatterMetadata(frontmatter: string): Record<string, string> {
 	}
 
 	return metadata
-}
-
-// Every delimiter starts with one of these characters, so the text between
-// two matches can be copied as-is.
-const DELIMITER_START = /[*_]/g
-
-function parseInlineMarks(text: string): {
-	value: string
-	marks: InlineMark[]
-} {
-	let value = ''
-	const marks: InlineMark[] = []
-	let i = 0
-
-	while (i < text.length) {
-		DELIMITER_START.lastIndex = i
-		const match = DELIMITER_START.exec(text)
-		if (!match) break
-
-		const openIndex = match.index
-		const char = match[0]
-		// A doubled character is read as strong, not as two emphasis marks.
-		const delimiter = text[openIndex + 1] === char ? char + char : char
-		const contentStart = openIndex + delimiter.length
-		const closeIndex = text.indexOf(delimiter, contentStart)
-
-		// Unclosed delimiters are kept as plain text, along with the rest.
-		if (closeIndex === -1) break
-
-		value += text.slice(i, openIndex)
-		const start = value.length
-		value += text.slice(contentStart, closeIndex)
-		marks.push({
-			type: delimiter.length === 2 ? 'strong' : 'emphasis',
-			start,
-			end: value.length,
-		})
-
-		i = closeIndex + delimiter.length
-	}
-
-	value += text.slice(i)
-
-	return { value, marks }
 }

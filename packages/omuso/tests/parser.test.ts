@@ -507,4 +507,50 @@ describe('parser', () => {
 		expect(root.content.length).toBe(1)
 		expect((root.content[0] as Code).value).toBe('code\n\n## Not a section')
 	})
+
+	const parseParagraph = (markdown: string) => {
+		const { value, marks } = parse(markdown).content[0] as Paragraph
+		return { value, marks }
+	}
+
+	test('parses inline code without reading marks inside it', () => {
+		expect(parseParagraph('Use `a*b*c` or `` `x` ``')).toEqual({
+			value: 'Use a*b*c or `x`',
+			marks: [
+				{ type: 'code', start: 4, end: 9 },
+				{ type: 'code', start: 13, end: 16 },
+			],
+		})
+	})
+
+	test('parses links with their href', () => {
+		expect(
+			parseParagraph('_See_ [docs](https://x.com/a_b_(c) "Title") ![i](a_b_c)'),
+		).toEqual({
+			value: 'See docs ![i](a_b_c)',
+			marks: [
+				{ type: 'emphasis', start: 0, end: 3 },
+				{ type: 'link', href: 'https://x.com/a_b_(c)', start: 4, end: 8 },
+			],
+		})
+	})
+
+	test('nests marks around links and code, outer first', () => {
+		expect(parseParagraph('**See [`a**b`](/x)** *b*')).toEqual({
+			value: 'See a**b b',
+			marks: [
+				{ type: 'strong', start: 0, end: 8 },
+				{ type: 'link', href: '/x', start: 4, end: 8 },
+				{ type: 'code', start: 4, end: 8 },
+				{ type: 'emphasis', start: 9, end: 10 },
+			],
+		})
+	})
+
+	test('unclosed delimiters do not hide later marks', () => {
+		expect(parseParagraph('snake_case, [x], ``y` and **bold**')).toEqual({
+			value: 'snake_case, [x], ``y` and bold',
+			marks: [{ type: 'strong', start: 26, end: 30 }],
+		})
+	})
 })

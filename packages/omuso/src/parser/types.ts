@@ -52,13 +52,26 @@ export interface Section extends Location, ParentNode {
 	depth: number
 }
 
-export type InlineMarkType = 'emphasis' | 'strong'
+export type InlineMarkType = 'emphasis' | 'strong' | 'code' | 'link'
 
-export interface InlineMark {
-	type: InlineMarkType
+interface MarkRange {
 	start: number
 	end: number
 }
+
+export interface TextMark extends MarkRange {
+	type: Exclude<InlineMarkType, 'link'>
+}
+
+export interface LinkMark extends MarkRange {
+	type: 'link'
+	/**
+	 * The destination as written: it isn't checked or resolved.
+	 */
+	href: string
+}
+
+export type InlineMark = TextMark | LinkMark
 
 export interface Paragraph extends Location, BaseElement {
 	type: 'paragraph'

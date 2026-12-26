@@ -20,7 +20,7 @@ The parser turns Markdown into a hierarchical, typed JSON structure that mirrors
 ### Key Features
 
 - **Hierarchical structure**: Headings (#, ##, etc.) create nested sections, forming a clear document tree.
-- **Text formatting preservation**: Inline emphasis and strong text are preserved as positional marks instead of raw Markdown.
+- **Text formatting preservation**: Inline emphasis, strong text, code and links are preserved as positional marks instead of raw Markdown.
 - **Code blocks**: Fenced code is kept as written, with its language and metadata.
 - **Frontmatter support**: YAML frontmatter is extracted and exposed as document metadata.
 - **TypeScript-first**: Fully typed output for a smooth developer experience.
@@ -201,11 +201,9 @@ interface Code {
 Inline text formatting metadata.
 
 ```typescript
-interface InlineMark {
-  type: 'emphasis' | 'strong'
-  start: number
-  end: number
-}
+type InlineMark =
+  | { type: 'emphasis' | 'strong' | 'code'; start: number; end: number }
+  | { type: 'link'; href: string; start: number; end: number }
 ```
 
 #### Frontmatter Example
@@ -262,7 +260,22 @@ console.log(paragraph.value) // "A bold word."
 console.log(paragraph.marks) // [{ type: 'strong', start: 2, end: 6 }]
 ```
 
-Marks don't nest: inside `**…**`, a single `*` is kept as literal text.
+Inline code is kept as written, and links carry their `href`:
+
+```typescript
+const result = parse('See [`parse`](/api) first.')
+const paragraph = result.content[0] as Paragraph
+
+console.log(paragraph.value) // "See parse first."
+console.log(paragraph.marks) // [
+                             //   { type: 'link', href: '/api', start: 4, end: 9 },
+                             //   { type: 'code', start: 4, end: 9 }
+                             // ]
+```
+
+Links and code can be inside other marks, and links can contain any of them but another link. The outer mark always comes first. Emphasis and strong don't nest in each other: inside `**…**`, a single `*` is kept as literal text.
+
+The `href` is not sanitized. Check its protocol before rendering content you don't trust.
 
 #### Code Blocks
 
@@ -293,13 +306,14 @@ A block without a closing fence runs to the end of the document.
 - ✅ Paragraphs
 - ✅ Emphasis (`*italic*`, `_italic_`)
 - ✅ Strong (`**bold**`, `__bold__`)
+- ✅ Inline code (`` `code` ``)
+- ✅ Links (`[text](href)`)
 - ✅ Fenced code blocks (```` ``` ````, `~~~`)
 - ✅ YAML frontmatter
 - 
 Planned / not yet supported:
 
 - ❌ Lists
-- ❌ Links
 - ❌ Images
 
 ## Context
