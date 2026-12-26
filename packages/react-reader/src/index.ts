@@ -3,6 +3,7 @@
 export type { BookContext, SectionFilter } from 'omuso'
 export { Link } from './components/Link'
 export type {
+	CodeProps,
 	ContentComponents,
 	HeadingProps,
 	ParagraphProps,

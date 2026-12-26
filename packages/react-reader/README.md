@@ -180,7 +180,7 @@ Inside `Toolbar`, each element with the `om-toolbar__group` class keeps its butt
 
 ### Content
 
-`Content` takes a `components` map to replace how paragraphs, headings and subsection indexes render. Keys left out keep the default, and the search highlight is applied before your component gets `children`:
+`Content` takes a `components` map to replace how paragraphs, code blocks, headings and subsection indexes render. Keys left out keep the default, and the search highlight is applied before your component gets `children`:
 
 ```tsx
 <Reader.Content
@@ -188,6 +188,7 @@ Inside `Toolbar`, each element with the `om-toolbar__group` class keeps its butt
     paragraph: ({ paragraph, children }) => (
       <p data-verse={paragraph.path}>{children}</p>
     ),
+    code: ({ code }) => <MyCodeBlock language={code.language}>{code.value}</MyCodeBlock>, // `children` has the search highlight
     heading: MyHeading, // { section, depth, id, children }
     sectionIndex: CardGrid, // { sections, query }: the subsections of a page that doesn't render them inline
   }}

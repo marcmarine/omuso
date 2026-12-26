@@ -1,6 +1,6 @@
 import type * as omuso from 'omuso'
 import { highlightMatches } from '../utils/dom'
-import { CodeElement } from './CodeElement'
+import { useContentComponents } from './ContentComponents'
 
 export function CodeNode({
 	code,
@@ -9,10 +9,7 @@ export function CodeNode({
 	code: omuso.Code
 	query?: string
 }) {
-	return (
-		<CodeElement
-			language={code.language}
-			value={highlightMatches(code.value, query)}
-		/>
-	)
+	const { code: Code } = useContentComponents()
+
+	return <Code code={code}>{highlightMatches(code.value, query)}</Code>
 }

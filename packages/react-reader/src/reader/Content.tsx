@@ -102,7 +102,8 @@ export default function Content({
 	components,
 }: {
 	/**
-	 * Replaces how paragraphs, headings and subsection indexes are rendered.
+	 * Replaces how paragraphs, code blocks, headings and subsection indexes are
+	 * rendered.
 	 */
 	components?: ContentComponents
 }) {
