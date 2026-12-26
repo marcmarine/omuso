@@ -197,6 +197,8 @@ Inside `Toolbar`, each element with the `om-toolbar__group` class keeps its butt
 
 Define the map outside the component, or memoize it, so it keeps its identity between renders.
 
+Links in the text render as plain `<a>` elements with their `href` as written: `basePath` and the router don't apply to them. Those with a protocol other than `http`, `https`, `mailto` or `tel` render as text.
+
 ### Your own pieces
 
 Pieces of your own read the reader's data and actions through the [hooks](#hooks). Use `Reader.Link` for links, so they keep `basePath`, the search and the router, and `useShortcut` for keyboard shortcuts:
@@ -433,7 +435,7 @@ The pure helpers are in `@omuso/react-reader/utils`, without `'use client'`, so 
 | --- | --- |
 | `formatYear(date, language)` | The year of a date, as the cover shows it: `1900-01-01` → `1900`, and `-000800-01-01` → `801 BC` in English |
 | `highlightMatches(text, query)` | Wraps the matches of `query` in `<mark>` |
-| `applyMarks(value, marks, query)` | Renders a paragraph's marks (emphasis, links…) with the search highlight |
+| `applyMarks(value, marks, query)` | Renders a paragraph's marks (emphasis, code, links…) with the search highlight |
 
 ## Root props
 
