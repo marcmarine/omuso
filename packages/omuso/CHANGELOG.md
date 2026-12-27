@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.11.0](https://github.com/marcmarine/omuso/compare/omuso-v1.10.0...omuso-v1.11.0) (2026-12-26)
+
+
+### Features
+
+* Parse and search code blocks ([34d6e81](https://github.com/marcmarine/omuso/commit/34d6e8142d24fbd42a4f50a33ca0afbbd60ee370))
+* Parse inline code and links ([c0d95ea](https://github.com/marcmarine/omuso/commit/c0d95ea0d61db67cf94371152cb87dfe087ea30d))
+
+
+### Performance Improvements
+
+* Parse each language on first use ([e01f58d](https://github.com/marcmarine/omuso/commit/e01f58d43b6aecffaa9e54b52bea66494c58657b))
+
 ## [1.10.0](https://github.com/marcmarine/omuso/compare/omuso-v1.9.0...omuso-v1.10.0) (2026-12-01)
 
 
