@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0](https://github.com/marcmarine/omuso/compare/react-reader-v0.6.0...react-reader-v0.7.0) (2026-12-27)
+
+
+### Features
+
+* Customize code blocks ([dafa115](https://github.com/marcmarine/omuso/commit/dafa115815e88bb70c6682957ce216abd5fb4340))
+* Render code blocks ([cfe8d00](https://github.com/marcmarine/omuso/commit/cfe8d00cfb316645b161f38f6d109d67cc6b74eb))
+* Render links and inline code ([d5d3fba](https://github.com/marcmarine/omuso/commit/d5d3fba3692eeb8135b36b9ad40df31958f75533))
+
+
+### Bug Fixes
+
+* Require omuso 1.11 ([561a6ce](https://github.com/marcmarine/omuso/commit/561a6cea9ee2c4c21bbeb714886b87b5749a5249))
+
 ## [0.6.0](https://github.com/marcmarine/omuso/compare/react-reader-v0.5.0...react-reader-v0.6.0) (2026-12-01)
 
 
